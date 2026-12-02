@@ -127,7 +127,8 @@ Nothing else is needed:
   checks of every file; `.sha256` files; notes; a draft release with the 12 files, GitHub's sha256
   of each compared with ours; then publish and Latest. Order: the run waits for the sync MR to be
   merged and the bridge job, starts the Windows build (the longest part, about 13 minutes), builds
-  and signs macOS while it runs, waits for the Windows files, then collects the APK and the deb.
+  and signs macOS while it runs, collects the APK and the deb (a Windows build that already ended is collected,
+  or fails the run, first), then waits for the Windows files.
 - **Checks before Latest** (all automatic): macOS zips hold exactly `RustDesk.app` / `RustDesk
   (forked ranode).app` with the bundle id, `1.5.0` and build `68NN`, `codesign --verify --deep
   --strict`, team `V2Z46YY386`, `spctl` "Notarized Developer ID", stapled; the APK has versionName

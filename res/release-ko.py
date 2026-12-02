@@ -21,8 +21,9 @@ already there and checks out:
   4. macOS: both apps built through the build queue on m5m1 (res/release-ko-build-macos.sh), then
      signed, notarized and zipped with res/osx-sign-notarize.sh (Developer ID, keys from sops).
   Order: the Windows build is started first (as soon as the sync MR is merged and the bridge job
-  is done), macOS is built and signed while it runs, then step 3 waits for and collects the
-  Windows files and steps 1 and 2 collect theirs (done by then).
+  is done), macOS is built and signed while it runs, steps 1 and 2 collect their files (done by
+  then; a Windows build that already ended is collected first), then step 3 waits for and
+  collects the Windows files.
   5. Every asset checked (macOS: zip entry, bundle id, version, codesign, team id, "Notarized
      Developer ID", stapled; APK: versionName/versionCode and the pinned certificate; deb: package
      version; Windows: the commit and the MSI ProductVersion win-build reports, and the sha256 of
@@ -1404,13 +1405,17 @@ class Release:
             self.result.update({"status": "exists", "release_url": rel["html_url"]})
             return 0
         # The Windows build (the longest part) starts as soon as upstream-mono's CI has the bridge (the sync MR
-        # merged, its rustdesk:bridge job done), the macOS build runs while it builds, then the Windows files are
-        # waited for and collected (a failed build fails this run), then the CI files (done by then).
+        # merged, its rustdesk:bridge job done); the macOS build runs while it builds, then the CI files (done by
+        # then) are collected, then the Windows files are waited for and collected (a failed build fails the run).
         started = self.windows(start_only=True)
         self.macos()
-        self.windows(started=started)
+        # A Windows build that already ended is collected (or fails the run) now, before any CI wait; one still
+        # running keeps building while the APK and the deb are downloaded.
+        if started and self.win_status()["state"] != "running":
+            self.windows(started=started)
         self.android()
         self.linux()
+        self.windows(started=started)
         self.checksums()
         self.notes()
         if self.args.dry_run:
