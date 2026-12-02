@@ -149,3 +149,16 @@ This file is written in English only.
 - Blast radius: cosmetic (no access is granted); repeated attempts add log lines.
 - Why not now: failing faster means changing upstream's relay handshake in `rendezvous_mediator.rs`.
 - Approach: leave as is unless the log volume becomes a problem.
+
+## The release check found a stale LaunchServices entry of the build folder (ko.28)
+
+- 2026-12-02 22:30 KST: the first driver run of `1.5.0-ko.28` stopped at "checks" with
+  `LaunchServices still lists build or signing copies:
+  ['/Volumes/Build/m5m1/home/work/rdk-release/build/flutter/build/macos/Build/Products/Release/RustDesk.app']`,
+  after the draft and its 12 files were uploaded. That path no longer existed (the build script
+  copies the app out and removes `Products/Release`); `lsregister -u` of it (exit 0) removed the
+  entry, and the watch's own retry an hour later passed every check and published.
+- Likely cause: `res/release-ko-build-macos.sh` unregisters each built app before deleting the
+  folder, but LaunchServices (or Spotlight) registered the main app again in between. Not fixed:
+  the check works as meant (it blocks the release), and the retry recovers. If it repeats, the
+  build script could unregister once more after `rm -rf "$products"`.
