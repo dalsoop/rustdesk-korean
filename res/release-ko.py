@@ -1413,8 +1413,14 @@ class Release:
         # running keeps building while the APK and the deb are downloaded.
         if started and self.win_status()["state"] != "running":
             self.windows(started=started)
-        self.android()
-        self.linux()
+        try:
+            self.android()
+            self.linux()
+        except Pending:
+            # Ending as waiting must not hide a Windows build of this run that failed meanwhile.
+            if started and self.win_status()["state"] not in ("running", "done"):
+                self.windows(started=started)
+            raise
         self.windows(started=started)
         self.checksums()
         self.notes()
