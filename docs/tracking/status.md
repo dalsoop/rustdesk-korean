@@ -1,6 +1,6 @@
 This file is written in English only.
 
-# Status (2026-11-22)
+# Status (2026-12-02)
 
 ## Released
 
@@ -14,20 +14,9 @@ This file is written in English only.
 | ranode incoming by RustDesk ID, per-Mac incoming policy, relayed incoming refused, ID on the card | released ko.24 (2026-11-22) | Fork Rust tests (42) and `platform::macos` (13) passed on m5m1 at 6b6ed6c7; CI green. Live on m5m1: below |
 | Windows msi Cancel fix (issue #10, error 2866) | released ko.23 | msi built in CI. Checked live on 2026-11-22 with the ko.24 msi on a Windows 11 VM over an exe-installed RustDesk: full UI showed the "uninstall it first" dialog and Cancel ended setup with 1602, no 2866 in the log or the MsiInstaller events; `/qn` failed with 1603 and the `BlockSelfInstalledApp` message (issue #10 comment) |
 | Main app shown as "RustDesk (for korean)" | released ko.19 | installed on the owner's Macs |
+| ranode user-session server agent (`--server-agent-plist`, decision 0011): receiving without the window | released ko.28 (2026-12-02, on b3d85c0f, merge of PR #57); agent on m5m2 since 2026-12-02 23:36 KST, m5m1 pending (its install waits while the owner's sessions are open) | `cargo test --lib public_flavor` on m5m1 (10 passed). Live on m5m2 after the machine-setup install: the agent's `--server` is the only 21118 listener, the window is its IPC client, ending the window keeps 21118, `kill -KILL` of the `--server` is restarted by launchd within 4 s, a session from m5m1's ranode by Tailscale address reached the screen (video service started), a TCP connection to the LAN address got "Your ip is blocked by the peer". Not yet shown: an update with the agent already loaded (ko.28 → ko.29) |
 
 ## Merged, not released
-
-- ko.28 (`version: 1.5.0+6828`): ranode's user-session server agent (`--server-agent-plist`,
-  decision 0011), so receiving continues when the window quits, crashes or is replaced. Checks
-  before merge: `cargo test --lib public_flavor` on m5m1 (10 passed, macOS code compiled). Live on
-  m5m2 on 2026-12-02 with the installed ko.27 (its `--server` is the same code) and a hand-loaded
-  agent of the content ko.28 prints, removed afterwards: the `--server` alone listened on 21118;
-  the window opened with `open -g -b` became a second process and did not listen; ending the window
-  kept 21118; `kill -KILL` of the `--server` was restarted by launchd within 3 s; a session from
-  m5m1's ranode to m5m2's Tailscale address opened and the video service captured the screen
-  (Screen Recording works for the launchd-started `--server`); a TCP connection to m5m2's LAN
-  address got "Your ip is blocked by the peer". Live check of the release after the machine-setup
-  install.
 
 - ko.27 (`version: 1.5.0+6827`): the controlled Mac's 한/영 switch posts no Fn key event (two quick
   presses opened Dictation), and the controlling Mac reads its Caps Lock and 🌐 settings when a remote
