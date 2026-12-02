@@ -227,9 +227,29 @@ open -a "/Applications/RustDesk (forked ranode).app"
 printf '%s\n' "$PASSWORD" | "/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic" --set-permanent-password
 ```
 
-The last command runs as the logged-in user (never `sudo`), needs ranode running, prints `Done!`
+The last command runs as the logged-in user (never `sudo`), needs ranode's window or its server
+agent running, prints `Done!`
 and exits 0; exit 2 means ranode was not running or did not apply it. Take `$PASSWORD` from the
 vault without echoing it. ranode then needs Screen Recording, Accessibility and Input Monitoring.
+
+### Server agent (from ko.28, decision 0011; installed by the machine-setup repo)
+
+On a Mac that receives, ranode's `--server` runs as a user-session LaunchAgent so receiving does not
+end with the window. The machine setup does this as the console user with passwordless sudo:
+
+```sh
+exe="/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic"
+"$exe" --server-agent-plist > agent.plist          # as the user; exit 0, writes nothing
+sudo install -m 0644 -o root -g wheel agent.plist /Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist
+sudo launchctl bootstrap gui/$(id -u) /Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist
+```
+
+Quit the window before the first `bootstrap` (a running window holds the main IPC and would be
+closed by the new `--server`); open it again afterwards if wanted, it then talks to the `--server`.
+Before replacing the app: `sudo launchctl bootout gui/$(id -u)/com.carriez.RustDeskPublic_server`,
+quit the window, replace, print and write the plist from the new copy, `bootstrap` again. Check:
+`lsof -nP -iTCP:21118 -sTCP:LISTEN` shows one `RustDeskPublic` process, the agent's. Remove: `bootout`,
+then delete the plist. Never add `LoginWindow` or install upstream's daemon.
 
 ### Saved passwords of the own devices (from ko.25, decision 0010)
 
@@ -256,7 +276,8 @@ password for <address>". To drop an entry, remove its line from
    copy the main app's `~/Library/Preferences/com.carriez.RustDesk/RustDesk.toml` over it. This
    keeps the Mac's ID, key pair and permanent password; never read or print the file's values.
    ranode's local settings (`RustDeskPublic_local.toml`) are not touched.
-3. `RustDeskPublic --set-incoming-policy`, ranode quit, as the user: Craft Macs
+3. `RustDeskPublic --set-incoming-policy`, ranode quit (and its server agent booted out, where
+   installed), as the user: Craft Macs
    `--extra-subnets <office subnet> --approve-mode password`; the owner's own Macs: skip.
 4. Start ranode, then `--set-permanent-password` from the vault (above).
 5. Verify once by ID from inside the office (Craft Macs) and by Tailscale IP.

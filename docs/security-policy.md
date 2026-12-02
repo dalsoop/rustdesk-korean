@@ -22,13 +22,21 @@ This file is written in English only.
 |---|---|---|---|
 | A device inside the owner's tailnet (source in 100.64.0.0/10) | Connect to the main app on an owner's Mac | Direct port 21118 is on (`direct-server=Y`) and whitelist is `100.64.0.0/10`, both set with `sudo RustDesk --option` on that Mac; or through the owner's own RustDesk server, reachable only inside Tailscale; then the permanent password | — |
 | Any address outside the Tailscale ranges and the Mac's listed office subnet (internet, other LANs, public relay) | Connect in | never | the whitelist refuses any connection whose source address is outside it |
-| A device inside the owner's tailnet | Connect in to ranode (from ko.23), by Tailscale IP | ranode is running in the logged-in session, its source is in 100.64.0.0/10 or fd7a:115c:a1e0::/48, the connection arrived on this Mac's Tailscale interface (decision 0009), and it gives ranode's permanent password (or someone at the Mac clicks accept, unless approve mode is `password`); `direct-server=Y`, the whitelist, `use-permanent-password` and `allow-remote-config-modification=N` are pinned in code (`OVERWRITE_SETTINGS`), which saved settings cannot override | the one-time password; changing the pinned settings through the UI, config files or `--option`; a 100.64.0.0/10 source that reaches the Mac on another interface (a carrier or hotel LAN using that range) |
+| A device inside the owner's tailnet | Connect in to ranode (from ko.23), by Tailscale IP | ranode's server is running in the logged-in session (in its GUI, or from ko.28 in the `--server` of its server agent, decision 0011), its source is in 100.64.0.0/10 or fd7a:115c:a1e0::/48, the connection arrived on this Mac's Tailscale interface (decision 0009), and it gives ranode's permanent password (or someone at the Mac clicks accept, unless approve mode is `password`); `direct-server=Y`, the whitelist, `use-permanent-password` and `allow-remote-config-modification=N` are pinned in code (`OVERWRITE_SETTINGS`), which saved settings cannot override | the one-time password; changing the pinned settings through the UI, config files or `--option`; a 100.64.0.0/10 source that reaches the Mac on another interface (a carrier or hotel LAN using that range) |
 | A device on the office network (source in the office subnet) | Connect in to ranode on a company Craft Mac (from ko.24), by ID or address | the Mac's policy lists the office subnet (`--set-incoming-policy --extra-subnets`, approve mode `password`), the connection arrived on this Mac's own address in that subnet on a non-tunnel interface (not `utun*`, `tailscale*`, `ipsec*`, `ppp*`) with the route back to the peer through it (the decision 0009 rule applied to the office subnet), and the peer gives the permanent password | a click to accept; any public address; any relayed connection; an office-range source reaching another address of the Mac (its Tailscale IP, a VPN tunnel, a Tailscale subnet route) |
 | Someone without Tailscale | Reach an owner's device | only by being invited into the tailnet | opening a port or a public-server path for them |
 
 - The office Linux server gets `direct-server=Y` from its own infrastructure repo, not from this fork.
 - Unattended access at the login screen is not part of the policy: the owner's Macs run RustDesk as
-  a logged-in user app; ranode refuses to install a LaunchDaemon/LaunchAgent at all.
+  a logged-in user app. ranode refuses upstream's service install (the root LaunchDaemon, the
+  agent that also loads at the login window, and their administrator prompt) and installs no
+  LaunchDaemon at all. From ko.28 (decision 0011) it offers one thing instead: the user-session
+  server agent `com.carriez.RustDeskPublic_server`, printed by `RustDeskPublic --server-agent-plist`
+  and written and loaded by the machine setup on the Macs that receive. It runs ranode's own
+  `--server` as the logged-in user, only in the `Aqua` session (never `LoginWindow`), and launchd
+  restarts it after any exit, so receiving no longer ends when the window quits, crashes or is
+  replaced. Nothing listens before a user logs in or after the user logs out. Every rule below is
+  enforced by the server code and holds in that process exactly as in the GUI.
 
 ## Incoming authentication
 

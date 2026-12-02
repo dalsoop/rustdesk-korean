@@ -82,8 +82,12 @@ Option `enable-input-source-toggle`, default **on** (turned off only with
   `allow-remote-config-modification=N`, and a whitelist that starts with
   `100.64.0.0/10,fd7a:115c:a1e0::/48`. A peer in those ranges must also arrive on this Mac's
   Tailscale interface, with the route back through it (decision 0009).
+- From ko.28 a receiving Mac runs ranode's server as a user-session LaunchAgent (`--server`,
+  logged-in session only, restarted by launchd after any exit; decision 0011), so receiving goes on
+  without the window; the window then only connects to that server. No ranode receives at the login
+  screen.
 - Per-Mac incoming policy (from ko.24), set only with `--set-incoming-policy` while ranode is quit
-  and read once at ranode's start: extra private IPv4 subnets appended to the whitelist (the office
+  (window and server agent) and read once at ranode's start: extra private IPv4 subnets appended to the whitelist (the office
   subnet on the company Craft Macs; none on the owner's own Macs), and approve mode `password`
   (no click to accept; Craft Macs) or `both` / unset (upstream default: click to accept works and
   stays changeable in ranode's settings). Unset = ko.23 behaviour. An invalid stored entry is
