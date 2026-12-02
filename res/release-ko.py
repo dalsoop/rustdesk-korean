@@ -15,9 +15,13 @@ already there and checks out:
   2. Linux: the deb of the `rustdesk:linux-x64` job of the same kind of pipeline (gitlab1 CI, an
      Ubuntu 18.04 container), with the flutter_rust_bridge output of the commit next to it.
   3. Windows: res/release-ko-build-windows.ps1 on the Windows build VM win-build (over SSH, as a
-     scheduled task there, with that bridge output); the exe and msi copied back here, unsigned.
+     scheduled task there, with the bridge output of the `rustdesk:bridge` job of that pipeline,
+     which the Linux job's artifact must equal); the exe and msi copied back here, unsigned.
   4. macOS: both apps built through the build queue on m5m1 (res/release-ko-build-macos.sh), then
      signed, notarized and zipped with res/osx-sign-notarize.sh (Developer ID, keys from sops).
+  Order: the Windows build is started first (as soon as the sync MR is merged and the bridge job
+  is done), macOS is built and signed while it runs, then steps 1 and 2 collect their files and
+  step 3 waits for and collects the Windows files.
   5. Every asset checked (macOS: zip entry, bundle id, version, codesign, team id, "Notarized
      Developer ID", stapled; APK: versionName/versionCode and the pinned certificate; deb: package
      version; Windows: the commit and the MSI ProductVersion win-build reports, and the sha256 of
@@ -43,8 +47,9 @@ Modes: --dry-run writes nothing outside the work folder and win-build's build fo
 and also runs for a tag that is already released, comparing with it. --draft-only stops after step 7;
 --release-tag puts that draft under another tag name (a throwaway check; delete it afterwards).
 
-Waiting: a step that waits for the merge queue, a CI job or the Windows build waits at most
---wait-seconds (default 10800) and then exits 75; the next run picks up where this one stopped.
+Waiting: a step that waits for the merge queue (the sync MR this run queued, until it is merged),
+a CI job or the Windows build waits at most --wait-seconds (default 10800) and then exits 75; the
+next run picks up where this one stopped.
 
 Work folder (--work, $RDK_RELEASE_WORK, default ~/work/rdk-release): repo/ (fork clone), build/
 (build checkout, its target/ kept between releases), upstream-mono/, <tag>/ (out, assets, logs,
@@ -78,6 +83,7 @@ GITLAB_HOST = os.environ.get("RDK_GITLAB_HOST", "gitlab.ranode.external.kr")
 UM_GIT = os.environ.get("RDK_UPSTREAM_MONO_GIT", "https://%s/%s.git" % (GITLAB_HOST, UM_PROJECT))
 ANDROID_JOB = "rustdesk:android-arm64"
 LINUX_JOB = "rustdesk:linux-x64"
+BRIDGE_JOB = "rustdesk:bridge"
 BUILD_HOST = "m5m1"
 # The Windows build VM (ssh alias) and its build folder; res/release-ko-build-windows.ps1 runs there.
 WIN_HOST = "win-build"
@@ -470,6 +476,15 @@ class Release:
             raise Failed("job %s artifact: expected deb/rustdesk-1.5.0-x86_64.deb, found %s" % (job["id"], debs))
         if not self.bridge_ready(os.path.join(x, "bridge")):
             raise Failed("job %s artifact has no complete bridge/ (%s)" % (job["id"], ", ".join(BRIDGE_FILES)))
+        # The Windows build may already use the bridge of the rustdesk:bridge job: the deb's must be the same.
+        try:
+            with open(os.path.join(self.dir, "bridge-job.json")) as f:
+                used = json.load(f)
+        except FileNotFoundError:
+            used = None
+        if used and any(sha256(os.path.join(x, "bridge", f)) != used["bridge"].get(f) for f in BRIDGE_FILES):
+            raise Failed("job %s's bridge differs from the one of job %s the Windows build uses"
+                         % (job["id"], used.get("job")))
         tmp = bridge + ".tmp"
         shutil.rmtree(tmp, ignore_errors=True)
         os.makedirs(tmp)
@@ -597,14 +612,17 @@ class Release:
             json.dump(rec, f, indent=1)
         return None
 
-    def windows(self):
+    def windows(self, start_only=False, started=False):
+        """start_only: start the build if it is not running or done yet and return whether this call started it,
+        so the macOS build runs here meanwhile; the second call (started: what the first returned) waits and
+        collects."""
         self.step("windows")
         names = self.win_names()
         if all(os.path.isfile(os.path.join(self.assets, n)) for _, n in names.values()):
             try:
                 self.verify_windows()
                 log("Windows files already collected")
-                return
+                return False
             except Failed as e:
                 log("existing Windows files fail their check (%s); collecting them again" % e)
         for _, n in names.values():
@@ -612,7 +630,7 @@ class Release:
                 os.remove(os.path.join(self.assets, n))
         bridge = os.path.join(self.dir, "bridge")
         if not self.bridge_ready(bridge):
-            raise Failed("no bridge output of %s (the linux step collects it from %s)" % (self.short, LINUX_JOB))
+            self.collect_bridge()
         run_dir = "%s/runs/%s" % (WIN_WORK, self.sha)
         script = os.path.join(TOOLS, "res", "release-ko-build-windows.ps1")
         self.win(["New-Item -ItemType Directory -Force -Path '%s' | Out-Null" % run_dir])
@@ -627,8 +645,10 @@ class Release:
         except (OSError, ValueError):
             rejected = None
         st = self.win_status()
-        started_here = False
-        if st["state"] in ("none", "failed") or (st["state"] == "done" and st.get("files") == rejected):
+        started_here = started
+        # A build this run started is never started again here: its failure fails the run, as before.
+        if not started and (st["state"] in ("none", "failed") or
+                            (st["state"] == "done" and st.get("files") == rejected)):
             if st["state"] == "failed":
                 self.win_log()
                 log("the last Windows build of %s on %s failed (exit %s); starting it again"
@@ -640,6 +660,8 @@ class Release:
             started_here = True
         elif st["state"] == "running":
             log("the Windows build of %s is running on %s" % (self.short, WIN_HOST))
+        if start_only:
+            return started_here
 
         def probe():
             s = self.win_status()
@@ -671,6 +693,33 @@ class Release:
             os.remove(rejected_file)
         self.verify_windows()
         log("collected %s from %s" % (", ".join(n for _, n in names.values()), WIN_HOST))
+
+    def collect_bridge(self):
+        """The flutter_rust_bridge output of the commit from the `rustdesk:bridge` job, which ends minutes before
+        the Linux job that carries the same files: the Windows build starts on it (linux() checks they match)."""
+        tree = self.um_tree()
+        job = self.wait("%s on an upstream-mono main pipeline with rustdesk/ %s" % (BRIDGE_JOB, tree[:8]),
+                        lambda: self.um_job(BRIDGE_JOB, tree))
+        d = os.path.join(self.dir, "bridge-job")
+        shutil.rmtree(d, ignore_errors=True)
+        x = os.path.join(d, "x")
+        os.makedirs(x)
+        gl_api("%s/jobs/%d/artifacts" % (proj(UM_PROJECT), job["id"]), out_file=os.path.join(d, "artifacts.zip"))
+        run(["/usr/bin/ditto", "-x", "-k", os.path.join(d, "artifacts.zip"), x])
+        if not self.bridge_ready(os.path.join(x, "bridge")):
+            raise Failed("job %s artifact has no complete bridge/ (%s)" % (job["id"], ", ".join(BRIDGE_FILES)))
+        bridge = os.path.join(self.dir, "bridge")
+        tmp = bridge + ".tmp"
+        shutil.rmtree(tmp, ignore_errors=True)
+        os.makedirs(tmp)
+        for f in BRIDGE_FILES:
+            shutil.copyfile(os.path.join(x, "bridge", f), os.path.join(tmp, f))
+        with open(os.path.join(self.dir, "bridge-job.json"), "w") as f:
+            json.dump({"job": job["id"], "bridge": {n: sha256(os.path.join(tmp, n)) for n in BRIDGE_FILES}}, f,
+                      indent=1)
+        shutil.rmtree(bridge, ignore_errors=True)
+        os.rename(tmp, bridge)
+        log("collected the bridge of %s from job %s" % (self.short, job["id"]))
 
     def win_log(self):
         run(["scp", "-q", "-o", "BatchMode=yes", "%s:%s/runs/%s/build.log" % (WIN_HOST, WIN_WORK, self.sha),
@@ -764,7 +813,16 @@ class Release:
         self.um_checkout()
         squash, split = self.um_split()
         if split != self.sha:
-            self.subtree_mr(split)  # raises Pending or Failed
+            try:
+                self.subtree_mr(split)  # raises Pending or Failed
+            except Pending:
+                # The MR this run found or put in the merge queue: wait for its merge here instead of until the
+                # next run (anything else ends the run as before; the next run handles it).
+                if not getattr(self, "_queued_mr", None):
+                    raise
+                self.wait("upstream-mono !%d to be merged by the merge queue" % self._queued_mr,
+                          lambda: self.um_mr_merged(self._queued_mr))
+                self.um_checkout()
             squash, split = self.um_split()
             if split != self.sha:
                 raise Pending("upstream-mono MR for %s" % self.short)
@@ -777,6 +835,19 @@ class Release:
         log("upstream-mono has rustdesk/ at %s since %s (tree %s)" % (self.short, merged[:8], tree[:8]))
         self._um_tree = tree
         return tree
+
+    def um_mr_merged(self, iid):
+        """True once the sync MR is merged, None while it waits in the merge queue. A closed, draft, blocked or
+        held MR, or one no longer labelled for the queue, ends the run as waiting: the next run's subtree_mr()
+        reports it or puts it back (never a blocked one)."""
+        mr = gl_api("%s/merge_requests/%d" % (proj(UM_PROJECT), iid))
+        if mr.get("state") == "merged":
+            return True
+        labels = set(mr.get("labels") or [])
+        if mr.get("state") != "opened" or mr.get("draft") or mr.get("work_in_progress") or \
+                "merge-queue" not in labels or labels & {"merge-queue-blocked", "merge-queue-hold"}:
+            raise Pending("upstream-mono !%d left the merge queue (%s)" % (iid, mr.get("web_url")))
+        return None
 
     def um_job(self, name, tree):
         """The newest successful job `name`, with its artifact, on a main pipeline whose rustdesk/ is `tree`."""
@@ -865,6 +936,7 @@ class Release:
                     raise Pending("upstream-mono !%d was pushed again; waiting for the merge queue to take it back"
                                   % mr["iid"])
                 self.queue_mr(mr)
+                self._queued_mr = mr["iid"]
                 raise Pending("upstream-mono !%d (%s) in the merge queue" % (mr["iid"], mr["web_url"]))
             log("upstream-mono !%d carries another fork commit; moving its branch to %s" % (mr["iid"], self.short))
         # The fork's history must contain the last synced commit, or the squash would drop changes.
@@ -921,6 +993,7 @@ class Release:
         # After a push the queue takes a blocked MR back by itself; a held or draft MR waits for a person.
         if not set(mr.get("labels") or []) & {"merge-queue-blocked"}:
             self.queue_mr(mr)
+            self._queued_mr = mr["iid"]
         log("upstream-mono !%d is in the merge queue: %s" % (mr["iid"], mr["web_url"]))
         raise Pending("upstream-mono !%d (%s) in the merge queue" % (mr["iid"], mr["web_url"]))
 
@@ -1317,10 +1390,14 @@ class Release:
                 self.checks["published"] = "Latest, tag on %s, %d files" % (self.short, 2 * len(self.asset_names()))
             self.result.update({"status": "exists", "release_url": rel["html_url"]})
             return 0
+        # The Windows build (the longest part) starts as soon as upstream-mono's CI has the bridge (the sync MR
+        # merged, its rustdesk:bridge job done), the macOS build runs while it builds, then the CI files and the
+        # Windows files are collected.
+        started = self.windows(start_only=True)
+        self.macos()
         self.android()
         self.linux()
-        self.windows()
-        self.macos()
+        self.windows(started=started)
         self.checksums()
         self.notes()
         if self.args.dry_run:
