@@ -117,14 +117,18 @@ Nothing else is needed:
   moves `rustdesk/` to the commit, put in its merge queue (a blocked, held or draft MR stops the run
   with its link; it is never re-queued), and the unsigned APK of the newest `rustdesk:android-arm64`
   job on a main pipeline whose `rustdesk/` equals the commit's tree file by file, signed with
-  `res/android-sign-release.sh`; the deb and the flutter_rust_bridge output of the
-  `rustdesk:linux-x64` job of such a pipeline; the Windows build on `win-build`
-  (`res/release-ko-build-windows.ps1`, copied there with that bridge output and run as a scheduled
-  task, so it outlives the SSH session; the exe, msi and the commit and MSI version it reports are
-  copied back and compared by sha256; a failed build is started again on the next attempt); both
-  macOS apps built through the build queue (`res/release-ko-build-macos.sh`) and signed, notarized
-  and zipped with `res/osx-sign-notarize.sh`; checks of every file; `.sha256` files; notes; a draft
-  release with the 12 files, GitHub's sha256 of each compared with ours; then publish and Latest.
+  `res/android-sign-release.sh`; the deb of the `rustdesk:linux-x64` job of such a pipeline; the
+  Windows build on `win-build` (`res/release-ko-build-windows.ps1`, copied there with the
+  flutter_rust_bridge output of the pipeline's `rustdesk:bridge` job and run as a scheduled task,
+  so it outlives the SSH session; the exe, msi and the commit, MSI version and bridge inputs it
+  reports are copied back and compared by sha256, the bridge inputs with the Linux job's copy; a
+  failed build is started again on the next attempt); both macOS apps built through the build queue
+  (`res/release-ko-build-macos.sh`) and signed, notarized and zipped with `res/osx-sign-notarize.sh`;
+  checks of every file; `.sha256` files; notes; a draft release with the 12 files, GitHub's sha256
+  of each compared with ours; then publish and Latest. Order: the run waits for the sync MR to be
+  merged and the bridge job, starts the Windows build (the longest part, about 13 minutes), builds
+  and signs macOS while it runs, collects the APK and the deb (a Windows build that already ended is collected,
+  or fails the run, first), then waits for the Windows files.
 - **Checks before Latest** (all automatic): macOS zips hold exactly `RustDesk.app` / `RustDesk
   (forked ranode).app` with the bundle id, `1.5.0` and build `68NN`, `codesign --verify --deep
   --strict`, team `V2Z46YY386`, `spctl` "Notarized Developer ID", stapled; the APK has versionName
@@ -138,8 +142,9 @@ Nothing else is needed:
 - **Notes**: `res/release-notes/1.5.0-ko.N.md` at the release commit when present (first line
   `# <short title>`, the rest is "what changed"); otherwise the titles of the PRs merged since the
   previous release. The version numbers and the file list are always added.
-- **Waiting and failures**: a run waits at most 10 minutes for the upstream-mono merge queue, a
-  CI job or the Windows build, then ends with exit 75; the next tick continues. A failed run is
+- **Waiting and failures**: a run waits for the upstream-mono merge queue, each CI job and the
+  Windows build at most the watch's `wait_seconds` each (machine-setup repo
+  `rustdesk-release-watch.yaml`), then ends with exit 75; the next tick continues. A failed run is
   retried after an hour, a refused one (commit not on the branch, bad version line) not until the
   head changes. Start, waiting, failure and success are posted in ranode-corp `#970-에이전트-작업`,
   thread `1795280360.472489`.
@@ -186,8 +191,9 @@ The steps it automates:
    (an MR moving its `rustdesk/` subtree to the release commit), then on the signing Mac:
    `res/android-sign-release.sh <unsigned.apk> rustdesk-1.5.0-ko.N-aarch64.apk` (checks the pinned
    certificate, writes `.sha256`).
-5. Linux: the deb (and the bridge output) from the `rustdesk:linux-x64` job of the same
-   upstream-mono main pipeline. Windows: on `win-build`, `res/release-ko-build-windows.ps1 -Action
+5. Linux: the deb from the `rustdesk:linux-x64` job of the same upstream-mono main pipeline (its
+   artifact also carries the bridge output, the same files as the `rustdesk:bridge` job's
+   artifact). Windows: on `win-build`, `res/release-ko-build-windows.ps1 -Action
    start -Commit <commit>` after copying the script to `C:\build\rdk\runs\<commit>\build.ps1` and
    the bridge files to its `bridge\` (`-Action status` reports the result). Rename the files to the
    published names `rustdesk-1.5.0-ko.N-x86_64.exe`, `…-x86_64.msi`, `…-x86_64.deb` (the builds
