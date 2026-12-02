@@ -105,9 +105,10 @@ signing key or a publishing token; assembly, checks and the GitHub release happe
 
 The owner retired the machine-setup repository on 2026-12-03 (session m5m1-46); the watch below is
 being removed from m5m1 with it (`docs/tracking/findings.md` "No automatic release trigger"). Merging a
-version PR is no longer a release: release by hand ("By hand" below). Until the watch's removal from
-m5m1 is confirmed (no `~/Library/LaunchAgents/net.ranode.dotfiles.rustdesk-release-watch.plist`),
-create its stop file before a hand run, as "By hand" says. What follows describes how the retired
+version PR is no longer a release to rely on: release by hand ("By hand" below). Until the watch's
+job `net.ranode.dotfiles.rustdesk-release-watch` is confirmed absent from launchd's GUI domain on
+m5m1 (`launchctl list` has no such label; a deleted plist alone does not unload it) and no run of it
+is active, create its stop file before a hand run, as "By hand" says. What follows describes how the retired
 watch worked; the driver steps, checks, notes and work folder still apply to a hand run.
 
 To release ko.N, merge the PR that sets `version: 1.5.0+68NN` in `flutter/pubspec.yaml` (with the

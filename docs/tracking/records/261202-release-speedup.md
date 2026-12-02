@@ -18,8 +18,10 @@ removal from m5m1 was not yet confirmed when this record was written. So:
   The 12.5-minute saving below that it carried is therefore not in effect through the watch; a hand run gets it by
   default (the driver's own default is `--wait-seconds 10800`), and so does any replacement trigger that passes a wait
   longer than the Windows build (about 13 minutes).
-- Nothing triggers a release automatically any more. Until the owner's replacement exists, a release is run by hand on
-  the release Mac as `docs/operations.md` "By hand" says (`findings.md` "No automatic release trigger").
+- The automatic release is retired and must not be relied on; it was not verified inactive when this was written (the
+  watch's stop file stays the precaution before a hand run until its job is confirmed gone from launchd). Until the
+  owner's replacement exists, a release is run by hand on the release Mac as `docs/operations.md` "By hand" says
+  (`findings.md` "No automatic release trigger").
 
 ## Changes
 
