@@ -32,7 +32,8 @@ This file is written in English only.
   agent that also loads at the login window, and their administrator prompt) and installs no
   LaunchDaemon at all. From ko.28 (decision 0011) it offers one thing instead: the user-session
   server agent `com.carriez.RustDeskPublic_server`, printed by `RustDeskPublic --server-agent-plist`
-  and written and loaded by the machine setup on the Macs that receive. It runs ranode's own
+  and written into the receiving user's `~/Library/LaunchAgents` and loaded by the machine setup on
+  the Macs that receive, so it runs for that account only. It runs ranode's own
   `--server` as the logged-in user, only in the `Aqua` session (never `LoginWindow`), and launchd
   restarts it after any exit, so receiving no longer ends when the window quits, crashes or is
   replaced. Nothing listens before a user logs in or after the user logs out. Every rule below is

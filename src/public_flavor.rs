@@ -859,7 +859,7 @@ fn is_installed_bundle_executable(exe: &str) -> bool {
 }
 
 /// `--server-agent-plist`: prints the server agent for this installed copy. The machine setup
-/// writes it to `/Library/LaunchAgents/<label>.plist` and loads it into the user's `gui/<uid>`
+/// writes it to the user's `~/Library/LaunchAgents/<label>.plist` and loads it into `gui/<uid>`
 /// domain; this command writes nothing. Exit 0 printed, 1 refused.
 #[cfg(target_os = "macos")]
 fn run_server_agent_plist(rest: &[String]) -> i32 {

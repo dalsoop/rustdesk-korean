@@ -235,18 +235,19 @@ vault without echoing it. ranode then needs Screen Recording, Accessibility and 
 ### Server agent (from ko.28, decision 0011; installed by the machine-setup repo)
 
 On a Mac that receives, ranode's `--server` runs as a user-session LaunchAgent so receiving does not
-end with the window. The machine setup does this as the console user with passwordless sudo:
+end with the window. The machine setup does this as the console user (no root needed; a per-user
+agent loads only for that account, so no other account of the Mac starts a receiving `--server`):
 
 ```sh
 exe="/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic"
-"$exe" --server-agent-plist > agent.plist          # as the user; exit 0, writes nothing
-sudo install -m 0644 -o root -g wheel agent.plist /Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist
-sudo launchctl bootstrap gui/$(id -u) /Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist
+plist=~/Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist
+"$exe" --server-agent-plist > "$plist"             # exit 0; the command itself writes nothing
+launchctl bootstrap gui/$(id -u) "$plist"
 ```
 
 Quit the window before the first `bootstrap` (a running window holds the main IPC and would be
-closed by the new `--server`); open it again afterwards if wanted, it then talks to the `--server`.
-Before replacing the app: `sudo launchctl bootout gui/$(id -u)/com.carriez.RustDeskPublic_server`,
+closed by the new `--server`); open it again once the `--server` listens, it then talks to it.
+Before replacing the app: `launchctl bootout gui/$(id -u)/com.carriez.RustDeskPublic_server`,
 quit the window, replace, print and write the plist from the new copy, `bootstrap` again. Check:
 `lsof -nP -iTCP:21118 -sTCP:LISTEN` shows one `RustDeskPublic` process, the agent's. Remove: `bootout`,
 then delete the plist. Never add `LoginWindow` or install upstream's daemon.

@@ -27,11 +27,15 @@ ad-hoc relaunchers (polling watchdogs, periodic "is it running?" checks).
   agent never points at a download or build folder. It writes nothing and needs no root.
 - The label follows upstream's `<org>.<app name>_server`, so it never collides with the main app's
   `com.carriez.RustDesk_server`.
-- The machine setup (dotfiles self-apply on the owner's receiving Macs) writes that output to
-  `/Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist` (root:wheel, 0644; root is needed
-  for that folder) and boots it into the console user's `gui/<uid>` domain. It stops the agent
-  before replacing the app, writes the plist from the new copy and boots it again, and never does
-  any of that while ranode holds a session. The fork stays the only source of the plist's content.
+- The machine setup (dotfiles self-apply on the owner's receiving Macs) writes that output to the
+  console user's `~/Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist` and boots it into
+  that user's `gui/<uid>` domain. A per-user agent (not upstream's `/Library/LaunchAgents`) loads
+  only for that account, so no other account of the Mac starts a receiving `--server` with its own
+  settings, and no root write is needed. The machine setup runs the installed copy for this only
+  after its code signature, notarization and team ID check out, and accepts only the expected keys
+  and values. It stops the agent before replacing the app, writes the plist from the new copy and
+  boots it again, and never does any of that while ranode holds a session. The fork stays the only
+  source of the plist's content.
 - Upstream's own service install stays refused in ranode (`is_installed_daemon`, `write_plists`):
   no LaunchDaemon, no administrator prompt, no login-window agent.
 - Exactly one process listens on 21118: upstream's GUI start (`start_server(false, …)`) first asks
@@ -51,8 +55,10 @@ ad-hoc relaunchers (polling watchdogs, periodic "is it running?" checks).
   RustDesk's own `--server` is the platform mechanism.
 - `KeepAlive` on the dotfiles login LaunchAgent (`open -g -b`): rejected; `open` exits at once, so
   launchd would not track the app, and the GUI would keep being the receiver.
-- A ranode command that writes the plist itself as root: rejected; it would run the whole app as
-  root for a file write the machine setup can do with its existing passwordless sudo.
+- A ranode command that writes the plist itself: rejected; printing keeps the command free of side
+  effects and leaves where and when it is loaded to the machine setup.
+- Upstream's `/Library/LaunchAgents`: rejected; an `Aqua` agent there loads for every account that
+  logs in, and writing it needs root.
 
 ## Consequences
 - Receiving continues when the GUI quits, crashes or is replaced, and starts at login without the
@@ -67,5 +73,8 @@ ad-hoc relaunchers (polling watchdogs, periodic "is it running?" checks).
   then finds the main IPC taken, closes that window (upstream's `stop_main_window_process`), exits
   and takes over at its next start. The left pane's busy-port line reads the GUI process's own
   listener state, so it does not show a `--server` that failed to bind 21118 (only possible while
-  another app holds the port).
+  another app holds the port); such a `--server` binds again only when it restarts (upstream).
+  `--server-agent-plist` runs after ranode's start-up like the other ranode commands (its one-time
+  cleanup of old own-server entries included) and does not see flags upstream's argument loop
+  removes first (`--no-server`).
 - A Mac without the agent (the MacBooks, which only connect out) behaves as before.

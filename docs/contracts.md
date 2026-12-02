@@ -80,8 +80,8 @@ Android: `korean-toggle-key` holds the 한/영 button's pinned key (unset = auto
 - Output: on stdout the LaunchAgent plist for label `com.carriez.RustDeskPublic_server`
   (`ProgramArguments` = this executable + `--server`, `KeepAlive`, `RunAtLoad`,
   `LimitLoadToSessionType` `Aqua`, `ThrottleInterval` 10); exit 0. The caller installs it as
-  `/Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist` (root:wheel, 0644) and loads it
-  into `gui/<uid>` (operations "Server agent").
+  `~/Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist` of the receiving user (0644) and
+  loads it into that user's `gui/<uid>` (operations "Server agent").
 - Errors (stderr, nothing on stdout): exit 1 for any argument or when the executable is not
   `/Applications/<name>.app/Contents/MacOS/RustDeskPublic`. Builds before ko.28 do not know the
   command; call it only on build 6828 or later.
