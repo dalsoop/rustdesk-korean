@@ -119,15 +119,15 @@ Nothing else is needed:
   job on a main pipeline whose `rustdesk/` equals the commit's tree file by file, signed with
   `res/android-sign-release.sh`; the deb of the `rustdesk:linux-x64` job of such a pipeline; the
   Windows build on `win-build` (`res/release-ko-build-windows.ps1`, copied there with the
-  flutter_rust_bridge output of the pipeline's `rustdesk:bridge` job, which the Linux job's copy
-  must equal, and run as a scheduled task, so it outlives the SSH session; the exe, msi and the
-  commit and MSI version it reports are copied back and compared by sha256; a failed build is
-  started again on the next attempt); both macOS apps built through the build queue
+  flutter_rust_bridge output of the pipeline's `rustdesk:bridge` job and run as a scheduled task,
+  so it outlives the SSH session; the exe, msi and the commit, MSI version and bridge inputs it
+  reports are copied back and compared by sha256, the bridge inputs with the Linux job's copy; a
+  failed build is started again on the next attempt); both macOS apps built through the build queue
   (`res/release-ko-build-macos.sh`) and signed, notarized and zipped with `res/osx-sign-notarize.sh`;
   checks of every file; `.sha256` files; notes; a draft release with the 12 files, GitHub's sha256
   of each compared with ours; then publish and Latest. Order: the run waits for the sync MR to be
   merged and the bridge job, starts the Windows build (the longest part, about 13 minutes), builds
-  and signs macOS while it runs, collects the APK and the deb, then waits for the Windows files.
+  and signs macOS while it runs, waits for the Windows files, then collects the APK and the deb.
 - **Checks before Latest** (all automatic): macOS zips hold exactly `RustDesk.app` / `RustDesk
   (forked ranode).app` with the bundle id, `1.5.0` and build `68NN`, `codesign --verify --deep
   --strict`, team `V2Z46YY386`, `spctl` "Notarized Developer ID", stapled; the APK has versionName

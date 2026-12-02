@@ -3,7 +3,8 @@
 # (.github/workflows/build-desktop-ko.yml, job build-for-windows-flutter) built, unsigned:
 #   <Work>\runs\<commit>\out\rustdesk-1.5.0-x86_64.exe   (portable self-extracting installer)
 #   <Work>\runs\<commit>\out\rustdesk-1.5.0-x86_64.msi
-#   <Work>\runs\<commit>\out\build-info.json             (commit, MSI ProductVersion, rustdesk.exe FileVersion)
+#   <Work>\runs\<commit>\out\build-info.json             (commit, MSI ProductVersion, rustdesk.exe FileVersion,
+#                                                         sha256 of the five bridge inputs it used)
 #
 #   pwsh -NoProfile -File release-ko-build-windows.ps1 -Action start  -Commit <sha> [-Stage <folder>] [-Work C:\build\rdk]
 #   pwsh -NoProfile -File release-ko-build-windows.ps1 -Action status -Commit <sha> [-Work C:\build\rdk]
@@ -288,6 +289,11 @@ if (-not (Test-Path "$Flutter\.rdk-dropdown-patched")) {
     New-Item -ItemType File "$Flutter\.rdk-dropdown-patched" | Out-Null
 }
 
+# The sha256 of each bridge input this build used, for build-info.json: the driver compares them with the deb's.
+$BridgeSha256 = [ordered]@{}
+foreach ($f in @('bridge_generated.rs', 'bridge_generated.io.rs', 'generated_bridge.dart', 'generated_bridge.freezed.dart', 'bridge_generated.h')) {
+    $BridgeSha256[$f] = (Get-FileHash (Join-Path $Bridge $f) -Algorithm SHA256).Hash.ToLowerInvariant()
+}
 foreach ($f in @('bridge_generated.rs', 'bridge_generated.io.rs')) { Copy-Item (Join-Path $Bridge $f) "src\$f" -Force }
 foreach ($f in @('generated_bridge.dart', 'generated_bridge.freezed.dart')) { Copy-Item (Join-Path $Bridge $f) "flutter\lib\$f" -Force }
 Copy-Item (Join-Path $Bridge 'bridge_generated.h') 'flutter\macos\Runner\bridge_generated.h' -Force
@@ -388,6 +394,7 @@ $view.GetType().InvokeMember('Close', 'InvokeMethod', $null, $view, $null) | Out
     msi_product_version = $msiVersion
     exe_file_version = (Get-Item 'rustdesk\rustdesk.exe').VersionInfo.FileVersion
     host = $env:COMPUTERNAME
+    bridge_sha256 = $BridgeSha256
 } | ConvertTo-Json | Set-Content (Join-Path $Out 'build-info.json')
 Get-ChildItem $Out -File | ForEach-Object { "{0} {1} {2}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Length, $_.Name }
 Write-Marker "$Run\exit" '0'

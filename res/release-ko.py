@@ -15,13 +15,14 @@ already there and checks out:
   2. Linux: the deb of the `rustdesk:linux-x64` job of the same kind of pipeline (gitlab1 CI, an
      Ubuntu 18.04 container), with the flutter_rust_bridge output of the commit next to it.
   3. Windows: res/release-ko-build-windows.ps1 on the Windows build VM win-build (over SSH, as a
-     scheduled task there, with the bridge output of the `rustdesk:bridge` job of that pipeline,
-     which the Linux job's artifact must equal); the exe and msi copied back here, unsigned.
+     scheduled task there, with the bridge output of the `rustdesk:bridge` job of that pipeline);
+     the exe and msi copied back here, unsigned. The sha256 of the bridge inputs win-build reports
+     must equal those in the Linux job's artifact (the deb's bridge).
   4. macOS: both apps built through the build queue on m5m1 (res/release-ko-build-macos.sh), then
      signed, notarized and zipped with res/osx-sign-notarize.sh (Developer ID, keys from sops).
   Order: the Windows build is started first (as soon as the sync MR is merged and the bridge job
-  is done), macOS is built and signed while it runs, then steps 1 and 2 collect their files and
-  step 3 waits for and collects the Windows files.
+  is done), macOS is built and signed while it runs, then step 3 waits for and collects the
+  Windows files and steps 1 and 2 collect theirs (done by then).
   5. Every asset checked (macOS: zip entry, bundle id, version, codesign, team id, "Notarized
      Developer ID", stapled; APK: versionName/versionCode and the pinned certificate; deb: package
      version; Windows: the commit and the MSI ProductVersion win-build reports, and the sha256 of
@@ -476,15 +477,6 @@ class Release:
             raise Failed("job %s artifact: expected deb/rustdesk-1.5.0-x86_64.deb, found %s" % (job["id"], debs))
         if not self.bridge_ready(os.path.join(x, "bridge")):
             raise Failed("job %s artifact has no complete bridge/ (%s)" % (job["id"], ", ".join(BRIDGE_FILES)))
-        # The Windows build may already use the bridge of the rustdesk:bridge job: the deb's must be the same.
-        try:
-            with open(os.path.join(self.dir, "bridge-job.json")) as f:
-                used = json.load(f)
-        except FileNotFoundError:
-            used = None
-        if used and any(sha256(os.path.join(x, "bridge", f)) != used["bridge"].get(f) for f in BRIDGE_FILES):
-            raise Failed("job %s's bridge differs from the one of job %s the Windows build uses"
-                         % (job["id"], used.get("job")))
         tmp = bridge + ".tmp"
         shutil.rmtree(tmp, ignore_errors=True)
         os.makedirs(tmp)
@@ -613,9 +605,9 @@ class Release:
         return None
 
     def windows(self, start_only=False, started=False):
-        """start_only: start the build if it is not running or done yet and return whether this call started it,
-        so the macOS build runs here meanwhile; the second call (started: what the first returned) waits and
-        collects."""
+        """start_only: start the build if it is not running or done yet and return whether this run started it or
+        found it running, so the macOS build runs here meanwhile; the second call (started: what the first
+        returned) waits and collects, and never starts such a build again."""
         self.step("windows")
         names = self.win_names()
         if all(os.path.isfile(os.path.join(self.assets, n)) for _, n in names.values()):
@@ -661,7 +653,8 @@ class Release:
         elif st["state"] == "running":
             log("the Windows build of %s is running on %s" % (self.short, WIN_HOST))
         if start_only:
-            return started_here
+            # A build that was running already counts as this run's too: if it fails, the second call reports it.
+            return started_here or st["state"] == "running"
 
         def probe():
             s = self.win_status()
@@ -696,7 +689,8 @@ class Release:
 
     def collect_bridge(self):
         """The flutter_rust_bridge output of the commit from the `rustdesk:bridge` job, which ends minutes before
-        the Linux job that carries the same files: the Windows build starts on it (linux() checks they match)."""
+        the Linux job that carries the same files: the Windows build starts on it (checksums() compares the bridge
+        the Windows build reports with the deb's)."""
         tree = self.um_tree()
         job = self.wait("%s on an upstream-mono main pipeline with rustdesk/ %s" % (BRIDGE_JOB, tree[:8]),
                         lambda: self.um_job(BRIDGE_JOB, tree))
@@ -714,9 +708,6 @@ class Release:
         os.makedirs(tmp)
         for f in BRIDGE_FILES:
             shutil.copyfile(os.path.join(x, "bridge", f), os.path.join(tmp, f))
-        with open(os.path.join(self.dir, "bridge-job.json"), "w") as f:
-            json.dump({"job": job["id"], "bridge": {n: sha256(os.path.join(tmp, n)) for n in BRIDGE_FILES}}, f,
-                      indent=1)
         shutil.rmtree(bridge, ignore_errors=True)
         os.rename(tmp, bridge)
         log("collected the bridge of %s from job %s" % (self.short, job["id"]))
@@ -1156,10 +1147,26 @@ class Release:
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
+    def verify_bridge_match(self):
+        """The Windows build used the same bridge as the deb: the sha256 of each input win-build reported in its
+        build-info.json against those of the Linux job's artifact (linux-job.json). A build without that report
+        (started by a driver before 2026-12-02) fails here."""
+        try:
+            with open(os.path.join(self.dir, "windows-build.json")) as f:
+                used = json.load(f)["info"].get("bridge_sha256")
+            with open(os.path.join(self.dir, "linux-job.json")) as f:
+                deb = json.load(f)["bridge"]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            raise Failed("cannot compare the bridge of the Windows build with the deb's (%s)" % type(e).__name__)
+        if not isinstance(used, dict) or any(used.get(f) != deb.get(f) for f in BRIDGE_FILES):
+            raise Failed("the Windows build did not use the bridge of the deb (Linux job %s)"
+                         % self.result.get("linux_job"))
+
     def checksums(self):
         self.step("checksums")
         self.verify_deb()
         self.verify_windows()
+        self.verify_bridge_match()
         self.digests = {}
         for name in self.asset_names():
             path = os.path.join(self.assets, name)
@@ -1391,13 +1398,13 @@ class Release:
             self.result.update({"status": "exists", "release_url": rel["html_url"]})
             return 0
         # The Windows build (the longest part) starts as soon as upstream-mono's CI has the bridge (the sync MR
-        # merged, its rustdesk:bridge job done), the macOS build runs while it builds, then the CI files and the
-        # Windows files are collected.
+        # merged, its rustdesk:bridge job done), the macOS build runs while it builds, then the Windows files are
+        # waited for and collected (a failed build fails this run), then the CI files (done by then).
         started = self.windows(start_only=True)
         self.macos()
+        self.windows(started=started)
         self.android()
         self.linux()
-        self.windows(started=started)
         self.checksums()
         self.notes()
         if self.args.dry_run:
