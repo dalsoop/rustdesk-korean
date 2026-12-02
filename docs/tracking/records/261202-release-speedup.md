@@ -7,10 +7,11 @@ Up to ko.28 this fork was released on m5m1 by the machine-setup repository's wat
 `--wait-seconds 600`. This record measures a release before the change, explains the changes, and weighs them.
 Task thread: ranode-corp `#970-에이전트-작업`, thread `1796217422.612489`.
 
-## Status after 2026-12-03: the watch is gone
+## Status after 2026-12-03: the watch is retired
 
 On 2026-12-03 (session m5m1-46) the owner retired the machine-setup repository (gujoai/infra/dotfiles): everything it
-installed is being removed from the Macs, the release watch included, and the project is archived. So:
+installed is being removed from the Macs, the release watch included, and the project is to be archived. The watch's
+removal from m5m1 was not yet confirmed when this record was written. So:
 
 - The driver change (#58) is merged and is used by whatever runs `res/release-ko.py` next.
 - The companion change to the watch, `wait_seconds` 600 → 3600 (dotfiles MR !82), was never merged and was closed.
@@ -91,9 +92,12 @@ Android on gitlab1 CI, macOS and all signing on m5m1):
 
 1. The watch's `wait_seconds` 3600 (not merged, see the status above): one run waits for the Windows build to end
    (polled every 60 s) instead of ending at 600 s.
-2. Order `windows(start_only)` → `macos` → `windows` (wait, collect) → `android` → `linux` → checks: macOS overlaps the
-   Windows build without threads, because the Windows build is a scheduled task on win-build that outlives the run.
-   A failed Windows build fails the run before any CI wait, as before.
+2. Order (merged #58, `go()`): `windows(start_only)` → `macos` → a Windows build that has already ended is collected
+   (or fails the run) → `android` → `linux` while Windows still builds → `windows` (wait, collect) → checks. macOS and
+   the CI downloads overlap the Windows build without threads, because the Windows build is a scheduled task on
+   win-build that outlives the run. When the APK or deb step ends the run as waiting, the run first rechecks its
+   Windows build and fails on a failed or vanished one, so no CI wait hides a Windows failure. (Rehearsal 1 ran an
+   earlier order that collected the APK and deb after the Windows wait.)
 3. The bridge from the `rustdesk:bridge` job. The Windows build now reports the sha256 of the five bridge inputs it
    used (`build-info.json` `bridge_sha256`), and the driver refuses the release when they differ from the bridge in the
    Linux job's artifact, the deb's. A build without that report (an older script) is built again.
@@ -178,7 +182,8 @@ No extra build runs per release, and no key, token or signing step moved. The co
 Windows builds on win-build and four notarizations for the rehearsals, and five review rounds on the fork PR.
 
 Known limits: a commit whose win-build result was made by the older script (none after ko.28) is rebuilt only after
-macOS; a Windows failure in the last minute of a run whose CI step times out is seen by the next run, as before.
+macOS; a Windows build that fails after the run's last status read (the recheck when a CI step ends the run as
+waiting) is seen by the next run, as before.
 
 ## Verification
 

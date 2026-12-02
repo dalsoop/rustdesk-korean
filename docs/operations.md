@@ -101,11 +101,18 @@ Windows build VM `win-build` with `res/release-ko-build-windows.ps1`. Neither CI
 signing key or a publishing token; assembly, checks and the GitHub release happen on m5m1. A run's
 `result.json` lists the host of each part under `build_hosts`.
 
-### Automatic release
+### Automatic release (retired 2026-12-03)
+
+The owner retired the machine-setup repository on 2026-12-03 (session m5m1-46); the watch below is
+being removed from m5m1 with it (`docs/tracking/findings.md` "No automatic release trigger"). Merging a
+version PR is no longer a release: release by hand ("By hand" below). Until the watch's removal from
+m5m1 is confirmed (no `~/Library/LaunchAgents/net.ranode.dotfiles.rustdesk-release-watch.plist`),
+create its stop file before a hand run, as "By hand" says. What follows describes how the retired
+watch worked; the driver steps, checks, notes and work folder still apply to a hand run.
 
 To release ko.N, merge the PR that sets `version: 1.5.0+68NN` in `flutter/pubspec.yaml` (with the
 KOREAN.md notes and, optionally, `res/release-notes/1.5.0-ko.N.md`) into `feat/sync-upstream-1.5.0`.
-Nothing else is needed:
+With the watch, nothing else was needed:
 
 - **Trigger**: the m5m1 LaunchAgent `net.ranode.dotfiles.rustdesk-release-watch` (machine-setup
   repo, README "RustDesk fork release watch") reads the branch head every 15 minutes (anonymous
@@ -155,8 +162,11 @@ Nothing else is needed:
 
 ### By hand
 
-Run the driver on m5m1 from any checkout of the default branch (it waits up to 3 hours per wait by
-default; `--wait-seconds` changes that):
+This is how a release runs since the watch was retired (2026-12-03). Run the driver on m5m1 from any
+checkout of the default branch, on the merge commit of the version PR (it waits up to 3 hours per wait
+by default; `--wait-seconds` changes that, and it should stay longer than the Windows build, about 13
+minutes). A run that ends with 75 (waiting) is run again with the same commit; it resumes where it
+stopped. A run that ends with 1 is run again after its cause is fixed:
 
 ```sh
 /usr/bin/python3 -I res/release-ko.py <commit>                 # full release, same as the trigger
@@ -171,7 +181,8 @@ watch publishes a `--draft-only` draft at its next tick, and a run on another co
 moves the watch's release folder aside (kept as `1.5.0-ko.N.<commit>-<time>`). The driver accepts
 only first-parent commits of the branch (merge results), never a commit from inside a merged PR.
 Exit 0 done, 1 failed (see `~/work/rdk-release/1.5.0-ko.N/logs/`), 2 refused, 75 waiting.
-`launchctl kickstart gui/$(id -u)/net.ranode.dotfiles.rustdesk-release-watch` runs one tick now.
+While the retired watch is still installed, `launchctl kickstart gui/$(id -u)/net.ranode.dotfiles.rustdesk-release-watch`
+runs one tick of it now.
 
 The steps it automates:
 
