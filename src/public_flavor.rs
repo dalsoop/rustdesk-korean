@@ -22,6 +22,8 @@ use std::{
 };
 
 pub const APP_NAME: &str = "RustDeskPublic";
+// Fixed identity (docs/standards.md); the server agent's AssociatedBundleIdentifiers.
+const BUNDLE_ID: &str = "net.ranode.rustdesk-public";
 // Tailscale's IPv4 and IPv6 ranges, in the whitelist's comma-separated form.
 const TAILSCALE_RANGE: &str = "100.64.0.0/10,fd7a:115c:a1e0::/48";
 const INTERNAL_ID_DOMAIN: &str = "@rustdesk.internal.kr";
@@ -616,7 +618,8 @@ fn run_set_permanent_password(rest: &[String]) -> i32 {
     }
 }
 
-/// Only the running ranode's GUI process answers its main IPC: ranode installs no service.
+/// ranode's main IPC is answered by whichever process runs its server: the GUI, or the `--server`
+/// of the server agent (decision 0011).
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[hbb_common::tokio::main(flavor = "current_thread", crate = "hbb_common::tokio")]
 async fn is_ranode_running() -> bool {
@@ -639,7 +642,7 @@ fn run_set_incoming_policy(rest: &[String]) -> i32 {
     };
     // A running ranode keeps its own copy of the local settings and would write it back.
     if is_ranode_running() {
-        eprintln!("Refused: quit {APP_NAME} first, then run this again.");
+        eprintln!("Refused: quit {APP_NAME} and stop its server agent first, then run this again.");
         return 2;
     }
     if let Some(subnets) = args.extra_subnets {
@@ -799,10 +802,97 @@ fn run_save_peer_password(rest: &[String]) -> i32 {
     }
 }
 
+/// The LaunchAgent that keeps ranode's `--server` running in the logged-in session (decision 0011).
+/// `Aqua` only, never `LoginWindow`: it gives no access at the login screen, and ranode still
+/// installs no LaunchDaemon.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn server_agent_plist(label: &str, exe: &str) -> String {
+    let xml = |s: &str| {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    };
+    let dir = exe.rsplit_once('/').map_or("", |(dir, _)| dir);
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>{label}</string>
+	<key>AssociatedBundleIdentifiers</key>
+	<string>{bundle_id}</string>
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>ProgramArguments</key>
+	<array>
+		<string>{exe}</string>
+		<string>--server</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>{dir}</string>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+</dict>
+</plist>
+"#,
+        label = xml(label),
+        bundle_id = BUNDLE_ID,
+        exe = xml(exe),
+        dir = xml(dir),
+    )
+}
+
+/// `/Applications/<name>.app/Contents/MacOS/RustDeskPublic`: an agent never points at a copy
+/// elsewhere (a download or build folder).
+#[cfg(target_os = "macos")]
+fn is_installed_bundle_executable(exe: &str) -> bool {
+    exe.strip_prefix("/Applications/")
+        .and_then(|rest| rest.strip_suffix(&format!(".app/Contents/MacOS/{APP_NAME}")))
+        .map_or(false, |name| !name.is_empty() && !name.contains('/'))
+}
+
+/// `--server-agent-plist`: prints the server agent for this installed copy. The machine setup
+/// writes it to the user's `~/Library/LaunchAgents/<label>.plist` and loads it into `gui/<uid>`
+/// domain; this command writes no plist. Exit 0 printed, 1 refused.
+#[cfg(target_os = "macos")]
+fn run_server_agent_plist(rest: &[String]) -> i32 {
+    if !rest.is_empty() {
+        eprintln!("Refused: --server-agent-plist takes no arguments.");
+        return 1;
+    }
+    let exe = match std::env::current_exe().and_then(std::fs::canonicalize) {
+        Ok(exe) => exe,
+        Err(e) => {
+            eprintln!("Refused: this executable's path cannot be read ({:?}).", e.kind());
+            return 1;
+        }
+    };
+    let Some(exe) = exe.to_str().filter(|exe| is_installed_bundle_executable(exe)) else {
+        eprintln!("Refused: run it from the app in /Applications, not from a copy elsewhere.");
+        return 1;
+    };
+    print!(
+        "{}",
+        server_agent_plist(&format!("{}_server", crate::get_full_name()), exe)
+    );
+    0
+}
+
 /// ranode-only CLI commands; `None` leaves `args` to upstream's handling.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn handle_cli(args: &[String]) -> Option<i32> {
     match args.split_first() {
+        #[cfg(target_os = "macos")]
+        Some((cmd, rest)) if is_public() && cmd == "--server-agent-plist" => {
+            Some(run_server_agent_plist(rest))
+        }
         Some((cmd, rest)) if is_public() && cmd == "--set-permanent-password" => {
             Some(run_set_permanent_password(rest))
         }
@@ -828,6 +918,19 @@ mod tests {
         assert!(is_internal_peer_id("77561364@rustdesk.internal.kr"));
         assert!(!is_internal_peer_id("1703636484"));
         assert!(!is_internal_peer_id("1703636484@rustdesk.com"));
+    }
+
+    #[test]
+    fn server_agent_restarts_and_runs_only_in_the_login_session() {
+        let exe = "/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic";
+        let plist = server_agent_plist("com.carriez.RustDeskPublic_server", exe);
+        assert!(plist.contains("<key>LimitLoadToSessionType</key>\n\t<string>Aqua</string>"));
+        assert!(!plist.contains("LoginWindow"));
+        assert!(plist.contains("<key>KeepAlive</key>\n\t<true/>"));
+        assert!(plist.contains(&format!(
+            "<array>\n\t\t<string>{exe}</string>\n\t\t<string>--server</string>\n\t</array>"
+        )));
+        assert!(plist.contains("<string>net.ranode.rustdesk-public</string>"));
     }
 
     #[test]

@@ -17,6 +17,18 @@ This file is written in English only.
 
 ## Merged, not released
 
+- ko.28 (`version: 1.5.0+6828`): ranode's user-session server agent (`--server-agent-plist`,
+  decision 0011), so receiving continues when the window quits, crashes or is replaced. Checks
+  before merge: `cargo test --lib public_flavor` on m5m1 (10 passed, macOS code compiled). Live on
+  m5m2 on 2026-12-02 with the installed ko.27 (its `--server` is the same code) and a hand-loaded
+  agent of the content ko.28 prints, removed afterwards: the `--server` alone listened on 21118;
+  the window opened with `open -g -b` became a second process and did not listen; ending the window
+  kept 21118; `kill -KILL` of the `--server` was restarted by launchd within 3 s; a session from
+  m5m1's ranode to m5m2's Tailscale address opened and the video service captured the screen
+  (Screen Recording works for the launchd-started `--server`); a TCP connection to m5m2's LAN
+  address got "Your ip is blocked by the peer". Live check of the release after the machine-setup
+  install.
+
 - ko.27 (`version: 1.5.0+6827`): the controlled Mac's 한/영 switch posts no Fn key event (two quick
   presses opened Dictation), and the controlling Mac reads its Caps Lock and 🌐 settings when a remote
   window opens (engineering notes "The Fn restore event opened Dictation", "Caps Lock unreadable at

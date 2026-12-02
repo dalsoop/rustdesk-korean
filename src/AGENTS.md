@@ -67,6 +67,16 @@ Not this module's scope: upstream's protocol, codecs, server services, `libs/hbb
   rendezvous message's claim, which no address rule can check (decision 0009 addendum).
 - `listen_direct`: ranode on macOS binds 21118 without `SO_REUSEPORT`, so a port another app
   holds fails (card: busy); every other build calls upstream's `listen_any`.
+- `--server-agent-plist` (ranode on macOS only, ko.28, decision 0011): prints the user-session
+  server agent `com.carriez.RustDeskPublic_server` (`--server`, `KeepAlive`,
+  `LimitLoadToSessionType` `Aqua` only, never `LoginWindow`) for the copy it runs from, and only
+  when that copy is `/Applications/<name>.app/Contents/MacOS/RustDeskPublic`; it writes no plist
+  (machine setup writes and loads the plist). Upstream's service install stays refused in ranode
+  (`is_installed_daemon`, `write_plists`): no LaunchDaemon, no osascript prompt. Exactly one
+  process listens: the GUI starts its own server only when the main IPC does not answer
+  (upstream's `start_server(false, …)`), so with the agent running the GUI is an IPC client. The
+  incoming invariants above hold in whichever process runs the server, because they all sit on
+  the server path.
 - `cleanup_once()` touches only own-server keys and ids containing `@rustdesk.internal.kr`, once.
 - `probe_rustdesk` accepts a pong only from the probed IP and never blocks past its timeout.
 - `fork_update::is_newer_release` compares `(version, ko)` tuples; a non-fork tag is `None`, never
@@ -87,7 +97,8 @@ Not this module's scope: upstream's protocol, codecs, server services, `libs/hbb
 - `macos_input_source`, `platform::macos` hotkey-flag and agent-plist tests run only on macOS.
 - `public_flavor`: the floor (`Y`, `100.64.0.0/10,fd7a:115c:a1e0::/48`, the permanent password,
   `allow-remote-config-modification=N`); subnet validation; policy flag parsing; overrides from
-  stored values; internal-id detection; pong origin.
+  stored values; internal-id detection; pong origin; the server agent plist (`KeepAlive`, `Aqua`
+  only, no `LoginWindow`, `--server` of the given executable).
 - `public_flavor` interface rule: a Tailscale-range peer on a non-Tailscale local address (LAN that
   hands out 100.64.0.0/10) or with its route back over the LAN is refused; a CGNAT `utun` without
   a Tailscale IPv6 address is not Tailscale; IPv4 and IPv6 Tailscale paths pass; an office-subnet

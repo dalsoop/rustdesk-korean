@@ -51,7 +51,8 @@ Android: `korean-toggle-key` holds the 한/영 button's pinned key (unset = auto
 ## ranode password command (from ko.23)
 
 - Call: `"/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic" --set-permanent-password`,
-  run as the logged-in user while ranode is running; the password is the first line of stdin.
+  run as the logged-in user while ranode is running (its window or, from ko.28, its server agent);
+  the password is the first line of stdin.
 - Output: `Done!` and exit 0 when ranode applied it.
 - Errors: exit 1 for a password given as an argument, an empty password, or running as root; exit 2
   when ranode is not running or did not apply it. The password is never printed.
@@ -69,8 +70,24 @@ Android: `korean-toggle-key` holds the 한/영 button's pinned key (unset = auto
   `whitelist=100.64.0.0/10,fd7a:115c:a1e0::/48,10.0.0.0/24 approve-mode=password` (unset prints `approve-mode=both`); exit 0.
   `both` means "no override": a choice saved in ranode's own settings (e.g. click only) still applies.
 - Errors (stderr, nothing saved): exit 1 for an unknown, duplicate, missing or invalid argument or
-  any refused entry, or running as root; exit 2 when ranode is running (its IPC answers). Zero vs
-  non-zero is the contract.
+  any refused entry, or running as root; exit 2 when ranode is running (its IPC answers: the window
+  or, from ko.28, its server agent). Zero vs non-zero is the contract.
+
+## ranode server agent command (from ko.28, macOS)
+
+- Call: `"/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic" --server-agent-plist`,
+  any user, ranode running or not. It writes no plist and loads nothing; ranode's normal start-up
+  runs first, as for every ranode command (log folder; the one-time cleanup of old own-server
+  entries if it never ran).
+- Output: on stdout the LaunchAgent plist for label `com.carriez.RustDeskPublic_server`
+  (`ProgramArguments` = this executable + `--server`, `KeepAlive`, `RunAtLoad`,
+  `LimitLoadToSessionType` `Aqua`, `ThrottleInterval` 10); exit 0. The caller installs it as
+  `~/Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist` of the receiving user (0644) and
+  loads it into that user's `gui/<uid>` (operations "Server agent").
+- Errors (stderr, nothing on stdout): exit 1 for any argument (flags that upstream's argument loop
+  removes before ranode's commands see them, such as `--no-server`, are ignored) or when the executable is not
+  `/Applications/<name>.app/Contents/MacOS/RustDeskPublic`. Builds before ko.28 do not know the
+  command; call it only on build 6828 or later.
 
 ## URL schemes
 
