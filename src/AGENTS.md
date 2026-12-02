@@ -70,7 +70,7 @@ Not this module's scope: upstream's protocol, codecs, server services, `libs/hbb
 - `--server-agent-plist` (ranode on macOS only, ko.28, decision 0011): prints the user-session
   server agent `com.carriez.RustDeskPublic_server` (`--server`, `KeepAlive`,
   `LimitLoadToSessionType` `Aqua` only, never `LoginWindow`) for the copy it runs from, and only
-  when that copy is `/Applications/<name>.app/Contents/MacOS/RustDeskPublic`; it writes nothing
+  when that copy is `/Applications/<name>.app/Contents/MacOS/RustDeskPublic`; it writes no plist
   (machine setup writes and loads the plist). Upstream's service install stays refused in ranode
   (`is_installed_daemon`, `write_plists`): no LaunchDaemon, no osascript prompt. Exactly one
   process listens: the GUI starts its own server only when the main IPC does not answer

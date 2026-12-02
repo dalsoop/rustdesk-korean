@@ -241,7 +241,7 @@ agent loads only for that account, so no other account of the Mac starts a recei
 ```sh
 exe="/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic"
 plist=~/Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist
-"$exe" --server-agent-plist > "$plist"             # exit 0; the command itself writes nothing
+"$exe" --server-agent-plist > "$plist"             # exit 0; the command writes no plist itself
 launchctl bootstrap gui/$(id -u) "$plist"
 ```
 

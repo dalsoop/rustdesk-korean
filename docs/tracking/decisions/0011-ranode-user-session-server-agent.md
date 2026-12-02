@@ -24,7 +24,7 @@ ad-hoc relaunchers (polling watchdogs, periodic "is it running?" checks).
   `LoginWindow`, which is what gives access at the login screen; ranode never does).
   `ThrottleInterval` is launchd's default of 10 s (upstream's 1 s would let a crash loop spin).
   It prints only for a copy at `/Applications/<name>.app/Contents/MacOS/RustDeskPublic`, so an
-  agent never points at a download or build folder. It writes nothing and needs no root.
+  agent never points at a download or build folder. It writes no launchd file and needs no root.
 - The label follows upstream's `<org>.<app name>_server`, so it never collides with the main app's
   `com.carriez.RustDesk_server`.
 - The machine setup (dotfiles self-apply on the owner's receiving Macs) writes that output to the
@@ -55,8 +55,8 @@ ad-hoc relaunchers (polling watchdogs, periodic "is it running?" checks).
   RustDesk's own `--server` is the platform mechanism.
 - `KeepAlive` on the dotfiles login LaunchAgent (`open -g -b`): rejected; `open` exits at once, so
   launchd would not track the app, and the GUI would keep being the receiver.
-- A ranode command that writes the plist itself: rejected; printing keeps the command free of side
-  effects and leaves where and when it is loaded to the machine setup.
+- A ranode command that writes the plist itself: rejected; printing writes no launchd file and
+  leaves where and when it is loaded to the machine setup.
 - Upstream's `/Library/LaunchAgents`: rejected; an `Aqua` agent there loads for every account that
   logs in, and writing it needs root.
 

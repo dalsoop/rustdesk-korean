@@ -76,13 +76,16 @@ Android: `korean-toggle-key` holds the 한/영 button's pinned key (unset = auto
 ## ranode server agent command (from ko.28, macOS)
 
 - Call: `"/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic" --server-agent-plist`,
-  any user, ranode running or not; it writes nothing.
+  any user, ranode running or not. It writes no plist and loads nothing; ranode's normal start-up
+  runs first, as for every ranode command (log folder; the one-time cleanup of old own-server
+  entries if it never ran).
 - Output: on stdout the LaunchAgent plist for label `com.carriez.RustDeskPublic_server`
   (`ProgramArguments` = this executable + `--server`, `KeepAlive`, `RunAtLoad`,
   `LimitLoadToSessionType` `Aqua`, `ThrottleInterval` 10); exit 0. The caller installs it as
   `~/Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist` of the receiving user (0644) and
   loads it into that user's `gui/<uid>` (operations "Server agent").
-- Errors (stderr, nothing on stdout): exit 1 for any argument or when the executable is not
+- Errors (stderr, nothing on stdout): exit 1 for any argument (flags that upstream's argument loop
+  removes before ranode's commands see them, such as `--no-server`, are ignored) or when the executable is not
   `/Applications/<name>.app/Contents/MacOS/RustDeskPublic`. Builds before ko.28 do not know the
   command; call it only on build 6828 or later.
 
