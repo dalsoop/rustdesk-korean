@@ -312,3 +312,32 @@ Check the sha256 first. The main app needs Accessibility, Screen Recording and I
 ranode needs Input Monitoring only (to send ⌘Tab and system shortcuts). Main-app incoming options:
 `sudo /Applications/RustDesk.app/Contents/MacOS/RustDesk --option direct-server Y` and
 `--option whitelist 100.64.0.0/10`.
+
+## Incoming on a Windows machine
+
+For a Windows machine that receives, on the fork's Windows build or on stock upstream RustDesk
+(installed, with its service running). The fork adds nothing here: these are upstream's options,
+and the ranode commands (`--set-incoming-policy`, `--set-permanent-password`) do not exist on
+Windows. Run in an elevated PowerShell, with `$pw` taken from the vault without echoing it:
+
+```powershell
+$exe = "C:\Program Files\RustDesk\rustdesk.exe"
+& $exe --option direct-server Y | Out-String
+& $exe --option whitelist 100.64.0.0/10 | Out-String
+& $exe --option approve-mode password | Out-String
+& $exe --option verification-method use-permanent-password | Out-String
+& $exe --password $pw | Out-String                 # prints Done!
+```
+
+- Pipe each call as above to see its output. `--option <key>` without a value prints the stored
+  value; `direct-access-port` stays empty for the default 21118.
+- Windows takes the permanent password only as a command-line value (no stdin form as on ranode):
+  keep it out of scripts, logs and shell history, and delete any temporary file that held it.
+- Check: `Get-NetTCPConnection -State Listen -LocalPort 21118` shows the RustDesk `--server`
+  process, and `Test-NetConnection <Tailscale IPv4> -Port 21118` succeeds.
+- With this whitelist the machine refuses every source outside the tailnet, also by RustDesk ID
+  and from its own LAN; peers connect by its Tailscale IPv4.
+- The machine's RustDesk ID and permanent password go into the vault item of that device.
+- Done this way on `desktop-pquu70m` (stock upstream 1.5.3, ID server left on RustDesk's public
+  server) on 2026-12-03: options read back as set and 21118 listened; a connection from another
+  device was not tried.

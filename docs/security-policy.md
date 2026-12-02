@@ -4,7 +4,7 @@ This file is written in English only.
 
 ## Protected assets
 
-1. The owner's devices (Macs, the office Linux server) as remote-control targets.
+1. The owner's devices (Macs, the office Linux server, the Windows machines) as remote-control targets.
 2. The release signing keys, all the owner's **personal** assets (not crosswall company assets):
    the Apple Developer ID Application certificate and key (team V2Z46YY386), the App Store Connect
    API key used for notarization, and the Android release signing key (certificate SHA-256
@@ -27,6 +27,12 @@ This file is written in English only.
 | Someone without Tailscale | Reach an owner's device | only by being invited into the tailnet | opening a port or a public-server path for them |
 
 - The office Linux server gets `direct-server=Y` from its own infrastructure repo, not from this fork.
+- Windows machines that receive (the VM `hometax1` on the fork's Windows build, the workstation
+  `desktop-pquu70m` on stock upstream RustDesk 1.5.3) follow the same floor through upstream's own
+  options, set by their infrastructure setup or by hand and not by this fork: `direct-server=Y`,
+  whitelist `100.64.0.0/10`, `approve-mode=password`, permanent password only (docs/operations.md
+  "Incoming on a Windows machine"). The fork has no Windows ranode flavor, so nothing pins these
+  options there: an administrator of the machine can change them.
 - Unattended access at the login screen is not part of the policy: the owner's Macs run RustDesk as
   a logged-in user app. ranode refuses upstream's service install (the root LaunchDaemon, the
   agent that also loads at the login window, and their administrator prompt) and installs no
