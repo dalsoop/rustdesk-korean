@@ -517,6 +517,12 @@ class Release:
             return "built from %s, not %s" % (info.get("commit"), self.short)
         if info.get("msi_product_version") != "1.5.0.%d" % self.build_number:
             return "MSI ProductVersion %s, expected 1.5.0.%d" % (info.get("msi_product_version"), self.build_number)
+        used = info.get("bridge_sha256")
+        # A build that does not say which bridge it used (an older build script) is built again.
+        if not isinstance(used, dict) or not all(isinstance(used.get(f), str) and re.fullmatch(r"[0-9a-f]{64}",
+                                                                                                 used[f])
+                                                 for f in BRIDGE_FILES):
+            return "no sha256 of its bridge inputs"
         return None
 
     def verify_windows(self):
