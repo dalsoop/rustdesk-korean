@@ -2,6 +2,16 @@ This file is written in English only.
 
 # Findings
 
+## No automatic release trigger (from 2026-12-03)
+
+- The machine-setup repository's release watch (`net.ranode.dotfiles.rustdesk-release-watch` on m5m1, which ran
+  `res/release-ko.py` on the branch head every 15 minutes) is being removed: the owner retired that repository on
+  2026-12-03 (session m5m1-46). Merging a `version:` bump no longer releases anything by itself; `docs/operations.md`
+  "Automatic release" describes the retired watch.
+- Until the owner's replacement exists, release by hand on the release Mac (`docs/operations.md` "By hand"). Give the
+  driver a wait longer than the Windows build (about 13 minutes; its default `--wait-seconds 10800` does), so one run
+  goes from the sync MR to the published release (`docs/tracking/records/261202-release-speedup.md`).
+
 ## Unmerged branches kept after the 2026-11-21 and 2026-11-22 cleanups
 
 - State on 2026-11-22 (owner's word "진행", session m5m1): 10 more remote branches were deleted, so

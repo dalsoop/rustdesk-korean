@@ -43,6 +43,7 @@ rustdesk-korean/
 │   └── tracking/
 │       ├── status.md              → what is released, what is next
 │       ├── decisions/index.md     → decision records (NNNN-*.md)
+│       ├── records/               → dated work records with measurements (YYMMDD-*.md)
 │       └── findings.md            → unresolved problems
 ├── src/AGENTS.md                  → fork Rust modules (keys, flavor, updater, macOS input source)
 └── flutter/AGENTS.md              → fork Flutter parts (ranode home, Tailscale, Korean soft keyboard)
