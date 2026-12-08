@@ -1001,7 +1001,8 @@ class Release:
         git(self.um, "checkout", "-q", "-f", "-B", branch, "origin/main")
         git(self.um, "clean", "-q", "-ffd")
         run(["git", "-C", self.um, "fetch", "-q", "--no-tags", FORK_GIT, self.sha], out=sublog, timeout=3600)
-        prs = self.merged_prs(split)
+        # Qualified references: a bare #N or !N in upstream-mono would link to its own issues and merge requests.
+        prs = [((REPO if ref.startswith("#") else FORK_PROJECT) + ref, t) for ref, t in self.merged_prs(split)]
         title = "feat(rustdesk): sync fork %s (%s)" % (self.tag, self.short)
         msg = ("%s\n\nSync the rustdesk/ subtree to dalsoop/rustdesk-korean %s (%s, version 1.5.0+%d) for the %s "
                "release.\n%s\n\nMade by res/release-ko.py of the fork on m5m1 (automatic release).\n"
@@ -1322,14 +1323,15 @@ class Release:
             raise Failed("%s is already published" % self.release_tag)
         # --verify-tag: gh stops unless the tag already exists on GitHub, so no release call can create a tag (the
         # tag comes from the canonical repository through the mirror; ensure_tag has checked it is on this commit).
+        # `gh release edit` runs that check only when --tag is given, so the edit calls name the tag again.
         # --target only records the commit in the release; with an existing tag GitHub never uses it to make one.
         if not rel:
             run(["gh", "release", "create", self.release_tag, "-R", REPO, "--draft", "--verify-tag", "--target",
                  self.sha, "--title", self.title, "--notes-file", self.notes_file])
             log("created draft %s on %s" % (self.release_tag, self.short))
         else:
-            run(["gh", "release", "edit", self.release_tag, "-R", REPO, "--draft=true", "--verify-tag", "--target",
-                 self.sha, "--title", self.title, "--notes-file", self.notes_file])
+            run(["gh", "release", "edit", self.release_tag, "-R", REPO, "--draft=true", "--verify-tag", "--tag",
+                 self.release_tag, "--target", self.sha, "--title", self.title, "--notes-file", self.notes_file])
             log("updated draft %s" % self.release_tag)
         # A new draft can take a moment to show up in the release list.
         rel = self.wait("the draft %s to be listed" % self.release_tag, lambda: self.find_release(self.release_tag),
@@ -1514,7 +1516,7 @@ class Release:
         self.step("publish")
         self.check_tag()
         run(["gh", "release", "edit", self.release_tag, "-R", REPO, "--draft=false", "--latest", "--verify-tag",
-             "--target", self.sha])
+             "--tag", self.release_tag, "--target", self.sha])
         latest = self.verify_published(list(self.digests))
         log("published %s as Latest: %s" % (self.release_tag, latest["html_url"]))
 

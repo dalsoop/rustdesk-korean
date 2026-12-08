@@ -33,6 +33,9 @@ and keeps a clone of upstream-mono (it fetches from and pushes to its `origin`, 
 |---|---|---|
 | `RDK_GITLAB_HOST` | GitLab host for `glab api --hostname` | `gitlab.ranode.external.kr` |
 | `RDK_UPSTREAM_MONO_GIT` | git URL of upstream-mono (needs read and branch-push access on the Mac) | `https://<RDK_GITLAB_HOST>/gujoai/apps/upstream-mono.git` |
+| `RDK_FORK_PROJECT` | project path of the fork's canonical repository on that GitLab (merged-change lookups) | set in `res/release-ko.py` |
+| `RDK_FORK_GIT` | git URL of the canonical repository (needs read and tag-push access on the Mac) | `https://<RDK_GITLAB_HOST>/<RDK_FORK_PROJECT>.git` |
+| `RDK_MIRROR_WAIT_SECONDS` | how long the driver waits for the mirror to deliver the commit, and later the tag, to GitHub | `900` |
 
 ## Setup
 
@@ -184,7 +187,9 @@ creates the draft with `gh release create --verify-tag`; the draft is edited and
 waits the same way until the mirror has `<commit>`, because win-build clones the public mirror. Nobody
 creates a tag or a release by hand on GitHub. The former `--release-tag` (a draft under a throwaway tag
 name) is gone: such a tag would have to be created in the canonical repository and would be mirrored;
-use `--dry-run`, or `--draft-only` on the real tag.
+use `--dry-run`, or `--draft-only` on the real tag. Once the tag exists it pins ko.N to that commit: a
+later run for the same ko.N on another commit is refused, so a different commit needs a new version.
+`gh release edit` checks `--verify-tag` only together with `--tag`, which the driver therefore passes.
 
 `--dry-run` also runs for a release that exists and compares its files with the published ones.
 Before a hand run on a ko.N the watch has not released yet, create the stop file above: otherwise the
