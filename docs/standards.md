@@ -22,8 +22,12 @@ This file is written in English only.
 - Default and release branch: `feat/sync-upstream-1.5.0`. A hotfix to an older release may branch
   from that release's tag (`release/<name>`), and must be ported to the default branch in a
   separate PR before the next release.
-- Work happens on a topic branch (`fix/…`, `feat/…`) merged by PR on `dalsoop/rustdesk-korean`;
-  `gh` must target `-R dalsoop/rustdesk-korean` (a bare `gh pr` resolves to upstream).
+- Work happens on a topic branch (`fix/…`, `feat/…`) merged through a merge request in the fork's
+  canonical repository, fast-forward. `dalsoop/rustdesk-korean` on GitHub is a mirror of it: nobody
+  merges or pushes there, and a pull request accepted there is applied in the canonical repository.
+  Commits carry the fork's public commit identity and no internal host, id or account name, because
+  the mirror publishes them. `gh` must target `-R dalsoop/rustdesk-korean` (a bare `gh` resolves to
+  upstream).
 - A commit that changes user-visible behaviour also updates `KOREAN.md`.
 
 ## Versioning
@@ -32,6 +36,8 @@ This file is written in English only.
   `1.5.0+<6800+N>`, in the PR that ships ko.N. MUST NOT edit derived versions (Android gradle,
   Windows, .deb, About) by hand, and MUST NOT change `Cargo.toml`'s `1.5.0`.
 - One tag per release, `1.5.0-ko.N`, on the commit both macOS apps and all platforms are built from.
+  The release driver creates it in the canonical repository and it reaches GitHub through the mirror;
+  a GitHub Release is created only on a tag that is already there (`--verify-tag`).
 
 ## Fixed identities
 

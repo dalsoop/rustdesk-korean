@@ -277,6 +277,8 @@ $env:Path = "$Venv\Scripts;$env:Path"
 Exec "$Venv\Scripts\python.exe" @('-m', 'pip', 'install', '-q', '--disable-pip-version-check', 'brotli')
 
 # ---------- source ----------
+# The public GitHub mirror of the fork: this VM holds no credential, so it reads the mirror, not the canonical
+# repository. The driver waits until the mirror has the commit before it starts this build.
 if (-not (Test-Path "$Src\.git")) { Exec git @('clone', '-q', '--no-checkout', 'https://github.com/dalsoop/rustdesk-korean.git', $Src) }
 Exec git @('-C', $Src, 'fetch', '-q', 'origin', $Commit)
 Exec git @('-C', $Src, 'checkout', '-q', '-f', '--detach', $Commit)

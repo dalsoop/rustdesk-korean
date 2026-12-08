@@ -2,11 +2,17 @@
 """Korean fork: release driver. Turns a commit on the default branch into the GitHub release
 `1.5.0-ko.N` on the release Mac (m5m1), every step resumable.
 
-    res/release-ko.py [--dry-run | --draft-only [--release-tag TAG]] [--work DIR] [--wait-seconds S] <commit>
+    res/release-ko.py [--dry-run | --draft-only] [--work DIR] [--wait-seconds S] <commit>
 
-<commit> must be on `feat/sync-upstream-1.5.0`; N comes from its `version: 1.5.0+68NN` line in
-flutter/pubspec.yaml. Steps (docs/operations.md "Release ko.N"), each skipped when its result is
-already there and checks out:
+The fork is developed in its canonical repository; the GitHub repository is a mirror of it (its
+protected branches and all tags arrive from there, nobody pushes or merges on GitHub). This driver
+reads the source from the canonical repository, creates the release tag there, waits until the
+mirror has delivered it, and writes to GitHub only Release objects and their files, on that tag
+(`--verify-tag`: a release call never creates a tag).
+
+<commit> must be a state `feat/sync-upstream-1.5.0` itself had (the result of a merged change, see
+`branch_state`); N comes from its `version: 1.5.0+68NN` line in flutter/pubspec.yaml. Steps
+(docs/operations.md "Release ko.N"), each skipped when its result is already there and checks out:
 
   1. Android: gujoai/apps/upstream-mono's `rustdesk/` subtree moved to <commit> by an MR put in its
      merge queue; the unsigned APK of the newest `rustdesk:android-arm64` job on a main pipeline whose
@@ -29,8 +35,10 @@ already there and checks out:
      version; Windows: the commit and the MSI ProductVersion win-build reports, and the sha256 of
      each file on both ends) and a `.sha256` written next to it.
   6. Release notes: res/release-notes/<tag>.md at <commit> when present (first line `# <title>`),
-     else the merged PRs since the previous release; version and file sections are added.
-  7. A draft release on <commit>, the 12 files uploaded, GitHub's sha256 of each compared with ours.
+     else the changes merged since the previous release; version and file sections are added.
+  7. The tag `1.5.0-ko.N` created on <commit> in the canonical repository (never moved once it
+     exists) and awaited on the GitHub mirror; then a draft release on that tag, the 12 files
+     uploaded, GitHub's sha256 of each compared with ours.
   8. Checks before Latest: the files above, LaunchServices holds no signing stage copy, and the
      process listening on TCP 21118 (this Mac's receiving RustDesk) is the same one as at the
      start. The UI check of the new ranode is skipped on a Mac whose ranode receives connections
@@ -45,13 +53,16 @@ The signing scripts and the code that is built come from <commit>; this driver a
 come from its own checkout. Secrets stay with the signing scripts (sops, bwsx) and the gh/glab
 wrappers; this driver never reads, prints or passes a key or token.
 
-Modes: --dry-run writes nothing outside the work folder and win-build's build folder (no draft or MR)
-and also runs for a tag that is already released, comparing with it. --draft-only stops after step 7;
---release-tag puts that draft under another tag name (a throwaway check; delete it afterwards).
+Modes: --dry-run writes nothing outside the work folder and win-build's build folder (no tag, draft or
+MR) and also runs for a tag that is already released, comparing with it. --draft-only stops after
+step 7 (the tag exists then; the same commit is released later by a full run).
 
 Waiting: a step that waits for the merge queue (the sync MR this run queued, until it is merged),
 a CI job or the Windows build waits at most --wait-seconds (default 10800) and then exits 75; the
-next run picks up where this one stopped.
+next run picks up where this one stopped. The mirror is waited for at most $RDK_MIRROR_WAIT_SECONDS
+(default 900) each time, for the commit (before the Windows build, which reads the mirror) and for
+the tag (before any release call); when it has not delivered by then the run fails (exit 1) and says
+what to check, and the next run continues from there.
 
 Work folder (--work, $RDK_RELEASE_WORK, default ~/work/rdk-release): repo/ (fork clone), build/
 (build checkout, its target/ kept between releases), upstream-mono/, <tag>/ (out, assets, logs,
@@ -75,14 +86,24 @@ import sys
 import time
 import urllib.parse
 
+# The public GitHub mirror: Release objects and their files are written here, nothing else. win-build clones it.
 REPO = "dalsoop/rustdesk-korean"
 BRANCH = "feat/sync-upstream-1.5.0"
-FORK_HTTPS = "https://github.com/dalsoop/rustdesk-korean.git"
 UM_PROJECT = "gujoai/apps/upstream-mono"
-# The GitLab that hosts upstream-mono: the API host for glab and the git URL of the upstream-mono clone. A Mac whose
-# git reaches that GitLab another way (an SSH remote, a url.*.insteadOf) sets RDK_UPSTREAM_MONO_GIT.
+# The GitLab that hosts the canonical repository of this fork and upstream-mono: the API host for glab and the git
+# URLs of both clones. A Mac whose git reaches that GitLab another way (an SSH remote, a url.*.insteadOf) sets
+# RDK_FORK_GIT and RDK_UPSTREAM_MONO_GIT.
 GITLAB_HOST = os.environ.get("RDK_GITLAB_HOST", "gitlab.ranode.external.kr")
 UM_GIT = os.environ.get("RDK_UPSTREAM_MONO_GIT", "https://%s/%s.git" % (GITLAB_HOST, UM_PROJECT))
+# The canonical repository: source is read from it and the release tag is created in it. Its project path is the
+# one configuration value of its address.
+FORK_PROJECT = os.environ.get("RDK_FORK_PROJECT", "gujoai/apps/rustdesk-korean")
+FORK_GIT = os.environ.get("RDK_FORK_GIT", "https://%s/%s.git" % (GITLAB_HOST, FORK_PROJECT))
+# The first commit made in the canonical repository. Up to it the branch moved only by merge commits of pull
+# requests on GitHub; after it only by fast-forward merges of merge requests (see Release.branch_state).
+CANONICAL_SINCE = "132b14d6eede3dce6ff5a62dbd2c78ae78c123bc"
+# How long the mirror may take to deliver a commit or a tag to GitHub before the run fails with a clear message.
+MIRROR_WAIT = int(os.environ.get("RDK_MIRROR_WAIT_SECONDS", "900"))
 ANDROID_JOB = "rustdesk:android-arm64"
 LINUX_JOB = "rustdesk:linux-x64"
 BRIDGE_JOB = "rustdesk:bridge"
@@ -285,7 +306,8 @@ def gl_api(path, method="GET", out_file=None, fields=None):
 
 # The GitLab fields the driver reads (pipelines, jobs, merge requests).
 GL_FIELDS = ("id", "iid", "sha", "name", "status", "artifacts", "artifacts_expire_at", "source_branch", "labels",
-             "draft", "work_in_progress", "web_url", "description", "state")
+             "draft", "work_in_progress", "web_url", "description", "state", "target_branch", "merge_commit_sha",
+             "squash_commit_sha", "title")
 
 
 def gitlab_manager(args, cwd):
@@ -358,7 +380,9 @@ class Release:
         self.step("preflight")
         os.makedirs(self.work, exist_ok=True)
         if not os.path.isdir(os.path.join(self.repo, ".git")):
-            run(["git", "clone", "-q", "--no-checkout", FORK_HTTPS, self.repo], timeout=3600)
+            run(["git", "clone", "-q", "--no-checkout", FORK_GIT, self.repo], timeout=3600)
+        # A clone made while GitHub was the original keeps working: its origin becomes the canonical repository.
+        git(self.repo, "remote", "set-url", "origin", FORK_GIT)
         git(self.repo, "fetch", "-q", "--prune", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (BRANCH, BRANCH),
             timeout=1800)
         if run(["git", "-C", self.repo, "cat-file", "-e", commit + "^{commit}"], check=False).returncode != 0:
@@ -368,10 +392,13 @@ class Release:
             raise Refused("unknown commit %s" % commit)
         self.sha = p.stdout.strip()
         self.short = self.sha[:8]
-        # Only a state the branch itself had: a first-parent commit (a merge result), not a commit from inside a
-        # merged PR branch that nobody reviewed as a whole.
-        if self.sha not in git(self.repo, "rev-list", "--first-parent", "origin/" + BRANCH).split():
-            raise Refused("%s is not a first-parent commit of %s" % (self.short, BRANCH))
+        # Only a state the branch itself had (the result of a merged change), not a commit from inside a merged
+        # change that nobody reviewed as a whole.
+        why = self.branch_state()
+        if why is None:
+            raise Refused("%s is not a state %s itself had (the result of a merged pull request or merge request)"
+                          % (self.short, BRANCH))
+        log("%s is a branch state of %s: %s" % (self.short, BRANCH, why))
         pubspec = git(self.repo, "show", self.sha + ":flutter/pubspec.yaml")
         m = re.search(r"^version:\s*1\.5\.0\+(\d+)\s*$", pubspec, re.M)
         if not m:
@@ -381,7 +408,7 @@ class Release:
         if not 1 <= self.n <= 99:
             raise Refused("build number %d is not 68NN" % self.build_number)
         self.tag = "1.5.0-ko.%d" % self.n
-        self.release_tag = self.args.release_tag or self.tag
+        self.release_tag = self.tag
         self.dir = os.path.join(self.work, self.tag)
         self.assets = os.path.join(self.dir, "assets")
         self.logs = os.path.join(self.dir, "logs")
@@ -403,6 +430,28 @@ class Release:
         self.port_owner_at_start = self.port_owner()
         log("TCP 21118 listener at start: %s" % (self.port_owner_at_start or "none"))
         self.remove_stale_key_folders()
+
+    def branch_state(self):
+        """Why self.sha is a state the release branch itself had, or None when it is not.
+
+        What this protects: a release is cut only from a tree that was reviewed as a whole, the result of a merged
+        change, never from a commit in the middle of one. Until CANONICAL_SINCE every change came in as a merge
+        commit of a pull request, so the branch's states were exactly its first-parent commits. In the canonical
+        repository merge requests are merged fast-forward, which puts every commit of a merged change on the first-
+        parent line; there the branch's states are the heads of the merged merge requests, read from the
+        repository's own record (a merge commit or squash commit of one counts too, should the merge method ever
+        differ). A commit pushed to the branch outside a merge request is refused, like a commit inside one."""
+        if self.sha not in git(self.repo, "rev-list", "--first-parent", "origin/" + BRANCH).split():
+            return None
+        if run(["git", "-C", self.repo, "merge-base", "--is-ancestor", self.sha, CANONICAL_SINCE],
+               check=False).returncode == 0:
+            return "a first-parent commit from before the canonical repository (a pull request's merge result)"
+        mrs = gl_api("%s/repository/commits/%s/merge_requests" % (proj(FORK_PROJECT), self.sha)) or []
+        for mr in mrs:
+            if isinstance(mr, dict) and mr.get("state") == "merged" and mr.get("target_branch") == BRANCH and \
+                    self.sha in (mr.get("sha"), mr.get("merge_commit_sha"), mr.get("squash_commit_sha")):
+                return "the result of merged merge request !%s" % mr.get("iid")
+        return None
 
     def remove_stale_key_folders(self):
         """The signing scripts keep decrypted keys in ~/tmp/osx-sign.* / android-sign.* and remove them on exit; a
@@ -951,12 +1000,12 @@ class Release:
         sublog = os.path.join(self.logs, "subtree.log")
         git(self.um, "checkout", "-q", "-f", "-B", branch, "origin/main")
         git(self.um, "clean", "-q", "-ffd")
-        run(["git", "-C", self.um, "fetch", "-q", "--no-tags", FORK_HTTPS, self.sha], out=sublog, timeout=3600)
+        run(["git", "-C", self.um, "fetch", "-q", "--no-tags", FORK_GIT, self.sha], out=sublog, timeout=3600)
         prs = self.merged_prs(split)
         title = "feat(rustdesk): sync fork %s (%s)" % (self.tag, self.short)
         msg = ("%s\n\nSync the rustdesk/ subtree to dalsoop/rustdesk-korean %s (%s, version 1.5.0+%d) for the %s "
                "release.\n%s\n\nMade by res/release-ko.py of the fork on m5m1 (automatic release).\n"
-               % (title, self.short, BRANCH, self.build_number, self.tag, "".join("\n- #%s %s" % p for p in prs)))
+               % (title, self.short, BRANCH, self.build_number, self.tag, "".join("\n- %s %s" % p for p in prs)))
         run(["git", "-C", self.um, "subtree", "merge", "-q", "--prefix=rustdesk", "--squash", self.sha, "-m", msg],
             out=sublog, timeout=3600)
         self.check_subtree("HEAD")
@@ -975,7 +1024,7 @@ class Release:
             "되돌릴 수 있나: 예 — subtree squash 커밋 하나라 revert 로 이전 트리로 돌아간다\n"
             "영향 범위: rustdesk\n\n자동 생성: dalsoop/rustdesk-korean res/release-ko.py (m5m1)\n"
             % (BRANCH, self.short, self.tag, self.build_number,
-               "".join("\n- dalsoop/rustdesk-korean#%s: %s" % p for p in prs), self.short, ANDROID_JOB, LINUX_JOB,
+               "".join("\n- %s: %s" % p for p in prs), self.short, ANDROID_JOB, LINUX_JOB,
                self.tag))
         if mr:
             mr = gl_api("%s/merge_requests/%d" % (proj(UM_PROJECT), mr["iid"]), method="PUT",
@@ -996,19 +1045,37 @@ class Release:
         raise Pending("upstream-mono !%d (%s) in the merge queue" % (mr["iid"], mr["web_url"]))
 
     def merged_prs(self, since):
-        out = git(self.repo, "log", "--first-parent", "--format=%s%x00%b%x1e", "%s..%s" % (since, self.sha))
+        """The changes merged in since..<commit>, oldest first, as (reference, title). A pull request merged on
+        GitHub before the canonical repository is "#N" (its merge commit, or a "(#N)" squash subject); a merge
+        request merged in the canonical repository is "!N" (the first-parent commit that is its merged head)."""
+        out = git(self.repo, "log", "--first-parent", "--format=%H%x00%s%x00%b%x1e", "%s..%s" % (since, self.sha))
+        heads = None
         prs = []
         for rec in out.split("\x1e"):
-            subj, _, body = rec.strip("\n").partition("\x00")
+            sha, _, rest = rec.strip("\n").partition("\x00")
+            subj, _, body = rest.partition("\x00")
             m = re.match(r"Merge pull request #(\d+) from ", subj)
             if m:
                 title = next((l.strip() for l in body.splitlines() if l.strip()), subj)
-                prs.append((m.group(1), title))
-            elif subj and not subj.startswith("Merge "):
-                tm = re.search(r"\(#(\d+)\)$", subj)
-                if tm:
-                    prs.append((tm.group(1), subj[: tm.start()].strip()))
+                prs.append(("#" + m.group(1), title))
+                continue
+            tm = re.search(r"\(#(\d+)\)$", subj) if subj and not subj.startswith("Merge ") else None
+            if tm:
+                prs.append(("#" + tm.group(1), subj[: tm.start()].strip()))
+                continue
+            if sha:
+                if heads is None:
+                    heads = self.merged_mr_heads()
+                if sha in heads:
+                    prs.append(("!%s" % heads[sha][0], heads[sha][1]))
         return list(reversed(prs))
+
+    def merged_mr_heads(self):
+        """{merged head: (iid, title)} of the newest 100 merge requests merged into the release branch."""
+        mrs = gl_api("%s/merge_requests?state=merged&target_branch=%s&order_by=updated_at&sort=desc&per_page=100"
+                     % (proj(FORK_PROJECT), urllib.parse.quote(BRANCH, safe=""))) or []
+        return {mr["sha"]: (mr.get("iid"), (mr.get("title") or "").strip()) for mr in mrs
+                if isinstance(mr, dict) and mr.get("sha")}
 
     def verify_apk(self, apk):
         env = {"JAVA_HOME": JAVA_HOME}
@@ -1213,8 +1280,10 @@ class Release:
             if prev and re.match(r"^[0-9a-f]{40}$", prev[2] or ""):
                 run(["git", "-C", self.repo, "fetch", "-q", "origin", prev[2]], check=False, timeout=600)
                 prs = self.merged_prs(prev[2])
-                changes = "What changed since %s (merged pull requests)\n%s" % (
-                    prev[1], "\n".join("- %s (#%s)" % (t, num) for num, t in prs) or "- (no pull requests)")
+                # Pull request numbers are public; merge request numbers of the canonical repository are not shown.
+                changes = "What changed since %s\n%s" % (
+                    prev[1], "\n".join("- %s (%s)" % (t, ref) if ref.startswith("#") else "- %s" % t
+                                        for ref, t in prs) or "- (no merged changes found)")
         body = [
             "Korean guide: https://github.com/%s/blob/%s/KOREAN.md" % (REPO, BRANCH),
             "",
@@ -1251,13 +1320,16 @@ class Release:
         rel = self.find_release(self.release_tag)
         if rel and not rel["draft"]:
             raise Failed("%s is already published" % self.release_tag)
+        # --verify-tag: gh stops unless the tag already exists on GitHub, so no release call can create a tag (the
+        # tag comes from the canonical repository through the mirror; ensure_tag has checked it is on this commit).
+        # --target only records the commit in the release; with an existing tag GitHub never uses it to make one.
         if not rel:
-            run(["gh", "release", "create", self.release_tag, "-R", REPO, "--draft", "--target", self.sha,
-                 "--title", self.title, "--notes-file", self.notes_file])
+            run(["gh", "release", "create", self.release_tag, "-R", REPO, "--draft", "--verify-tag", "--target",
+                 self.sha, "--title", self.title, "--notes-file", self.notes_file])
             log("created draft %s on %s" % (self.release_tag, self.short))
         else:
-            run(["gh", "release", "edit", self.release_tag, "-R", REPO, "--draft=true", "--target", self.sha,
-                 "--title", self.title, "--notes-file", self.notes_file])
+            run(["gh", "release", "edit", self.release_tag, "-R", REPO, "--draft=true", "--verify-tag", "--target",
+                 self.sha, "--title", self.title, "--notes-file", self.notes_file])
             log("updated draft %s" % self.release_tag)
         # A new draft can take a moment to show up in the release list.
         rel = self.wait("the draft %s to be listed" % self.release_tag, lambda: self.find_release(self.release_tag),
@@ -1327,13 +1399,79 @@ class Release:
         for k, v in self.checks.items():
             log("  check %s: %s" % (k, v))
 
-    def check_tag(self):
-        """The tag must not exist yet, or already point at this commit: publishing a draft on an existing tag would
-        use that tag's commit and ignore --target."""
+    def mirror_tag(self):
+        """The commit the release tag points at on the GitHub mirror, or None when GitHub does not have the tag."""
         ref = gh_api("repos/%s/git/ref/tags/%s" % (REPO, self.release_tag), check=False)
-        sha = ((ref or {}).get("object") or {}).get("sha")
-        if sha and sha != self.sha:
-            raise Failed("tag %s already exists on %s, not %s" % (self.release_tag, sha[:8], self.short))
+        obj = (ref or {}).get("object") or {}
+        sha = obj.get("sha")
+        if sha and obj.get("type") == "tag":  # an annotated tag: follow it to its commit
+            sha = ((gh_api("repos/%s/git/tags/%s" % (REPO, sha), check=False) or {}).get("object") or {}).get("sha")
+        return sha
+
+    def canonical_tag(self):
+        """The commit the release tag points at in the canonical repository, or None when it does not exist."""
+        out = git(self.repo, "ls-remote", "origin", "refs/tags/%s" % self.release_tag,
+                  "refs/tags/%s^{}" % self.release_tag, timeout=300)
+        shas = dict((line.split("\t")[1], line.split("\t")[0]) for line in out.splitlines() if "\t" in line)
+        return shas.get("refs/tags/%s^{}" % self.release_tag) or shas.get("refs/tags/%s" % self.release_tag)
+
+    def wait_mirror(self, what, probe):
+        """Calls probe() until it returns a value, at most MIRROR_WAIT seconds; then fails and says what to check."""
+        start = time.time()
+        announced = False
+        while True:
+            v = probe()
+            if v is not None:
+                return v
+            if time.time() - start >= MIRROR_WAIT:
+                raise Failed("the mirror has not delivered %s to GitHub %s within %d s; nothing was released. Check "
+                             "the canonical repository's push mirror (its last update and error), then run this "
+                             "again: it continues from here" % (what, REPO, MIRROR_WAIT))
+            if not announced:
+                log("waiting: the mirror to deliver %s to GitHub (at most %d s)" % (what, MIRROR_WAIT))
+                announced = True
+            time.sleep(15)
+
+    def wait_mirror_commit(self):
+        """win-build clones the public mirror (it holds no credential), so the commit must be on GitHub before the
+        Windows build starts."""
+        self.step("mirror")
+        self.wait_mirror("commit %s" % self.short,
+                         lambda: gh_api("repos/%s/git/commits/%s" % (REPO, self.sha), check=False))
+        self.checks["mirror commit"] = "GitHub has %s" % self.short
+
+    def ensure_tag(self):
+        """The release tag exists on this commit in the canonical repository (created here when missing, never
+        moved) and the mirror has delivered it to GitHub on the same commit. Only then may a release call run."""
+        self.step("tag")
+        ref = "refs/tags/%s" % self.release_tag
+        have = self.canonical_tag()
+        if have and have != self.sha:
+            raise Failed("tag %s already exists on %s in the canonical repository, not %s"
+                         % (self.release_tag, have[:8], self.short))
+        there = self.mirror_tag()
+        if there and there != self.sha:
+            raise Failed("tag %s already exists on %s on GitHub, not %s" % (self.release_tag, there[:8], self.short))
+        if not have:
+            # A plain (non-force) push of one new ref: it cannot move an existing tag.
+            run(["git", "-C", self.repo, "push", "-q", "origin", "%s:%s" % (self.sha, ref)], timeout=600)
+            log("created tag %s on %s in the canonical repository" % (self.release_tag, self.short))
+        self.check_tag(wait=True)
+        self.checks["tag"] = "%s on %s in the canonical repository and on GitHub" % (self.release_tag, self.short)
+
+    def check_tag(self, wait=False):
+        """The tag must be on GitHub and point at this commit before any release call (create, edit, publish):
+        with --verify-tag that call then cannot create a tag, and a draft published on the tag uses its commit."""
+        def probe():
+            sha = self.mirror_tag()
+            if sha and sha != self.sha:
+                raise Failed("tag %s is on %s on GitHub, not %s" % (self.release_tag, sha[:8], self.short))
+            return sha
+
+        if wait:
+            return self.wait_mirror("tag %s" % self.release_tag, probe)
+        if not probe():
+            raise Failed("tag %s is not on GitHub; no release call was made" % self.release_tag)
 
     def head_moved(self):
         """A commit merged during this run with the same version is not in this release: say so in the result."""
@@ -1375,7 +1513,8 @@ class Release:
     def publish(self):
         self.step("publish")
         self.check_tag()
-        run(["gh", "release", "edit", self.release_tag, "-R", REPO, "--draft=false", "--latest", "--target", self.sha])
+        run(["gh", "release", "edit", self.release_tag, "-R", REPO, "--draft=false", "--latest", "--verify-tag",
+             "--target", self.sha])
         latest = self.verify_published(list(self.digests))
         log("published %s as Latest: %s" % (self.release_tag, latest["html_url"]))
 
@@ -1395,7 +1534,7 @@ class Release:
     def go(self, commit):
         self.preflight(commit)
         rel = self.find_release(self.tag)
-        if rel and not rel["draft"] and not self.args.dry_run and self.release_tag == self.tag:
+        if rel and not rel["draft"] and not self.args.dry_run:
             # Nothing to build; confirm what is published (a run that died right after publishing ends here).
             log("%s is already released: %s (target %s)" % (self.tag, rel["html_url"], rel["target_commitish"]))
             if rel["target_commitish"] == self.sha:
@@ -1407,6 +1546,7 @@ class Release:
         # The Windows build (the longest part) starts as soon as upstream-mono's CI has the bridge (the sync MR
         # merged, its rustdesk:bridge job done); the macOS build runs while it builds, then the CI files (done by
         # then) are collected, then the Windows files are waited for and collected (a failed build fails the run).
+        self.wait_mirror_commit()
         started = self.windows(start_only=True)
         self.macos()
         # A Windows build that already ended is collected (or fails the run) now, before any CI wait; one still
@@ -1437,7 +1577,7 @@ class Release:
                 log("  check %s: %s" % (k, v))
             self.result["status"] = "dry-run"
             return 0
-        self.check_tag()
+        self.ensure_tag()
         self.upload()
         if self.args.draft_only:
             self.before_latest()
@@ -1458,14 +1598,9 @@ def main():
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--draft-only", action="store_true")
-    ap.add_argument("--release-tag")
     ap.add_argument("--work", default=os.environ.get("RDK_RELEASE_WORK", HOME + "/work/rdk-release"))
     ap.add_argument("--wait-seconds", type=int, default=10800)
     args = ap.parse_args()
-    if args.release_tag and not args.draft_only:
-        ap.error("--release-tag needs --draft-only")
-    if args.release_tag and re.match(r"^1\.5\.0-ko\.\d+$", args.release_tag):
-        ap.error("--release-tag must not look like a real release tag")
 
     work = os.path.abspath(os.path.expanduser(args.work))
     os.makedirs(work, exist_ok=True)

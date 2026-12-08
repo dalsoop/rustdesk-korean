@@ -164,7 +164,7 @@ With the watch, nothing else was needed:
 ### By hand
 
 This is how a release runs since the watch was retired (2026-12-03). Run the driver on m5m1 from any
-checkout of the default branch, on the merge commit of the version PR (it waits up to 3 hours per wait
+checkout of the default branch, on the merged head of the version change (it waits up to 3 hours per wait
 by default; `--wait-seconds` changes that, and it should stay longer than the Windows build, about 13
 minutes). A run that ends with 75 (waiting) is run again with the same commit; it resumes where it
 stopped. A run that ends with 1 is run again after its cause is fixed:
@@ -172,15 +172,28 @@ stopped. A run that ends with 1 is run again after its cause is fixed:
 ```sh
 /usr/bin/python3 -I res/release-ko.py <commit>                 # full release, same as the trigger
 /usr/bin/python3 -I res/release-ko.py --dry-run <commit>       # build, sign, check; no GitHub/GitLab writes
-/usr/bin/python3 -I res/release-ko.py --draft-only <commit>    # stop after the draft and its checks
-/usr/bin/python3 -I res/release-ko.py --draft-only --release-tag 1.5.0-ko.N-test <commit>   # throwaway draft; delete it after
+/usr/bin/python3 -I res/release-ko.py --draft-only <commit>    # stop after the tag, the draft and its checks
 ```
+
+Tags and the mirror: the fork is developed in its canonical repository and GitHub is a mirror of it. The
+driver creates the tag `1.5.0-ko.N` on `<commit>` in the canonical repository (a plain push of one new
+ref; an existing tag is never moved), waits until the mirror has delivered the tag to GitHub on the same
+commit (at most `RDK_MIRROR_WAIT_SECONDS`, default 900, then exit 1 with what to check), and only then
+creates the draft with `gh release create --verify-tag`; the draft is edited and published with
+`--verify-tag` too. A release call therefore never creates a tag. Before the Windows build starts it
+waits the same way until the mirror has `<commit>`, because win-build clones the public mirror. Nobody
+creates a tag or a release by hand on GitHub. The former `--release-tag` (a draft under a throwaway tag
+name) is gone: such a tag would have to be created in the canonical repository and would be mirrored;
+use `--dry-run`, or `--draft-only` on the real tag.
 
 `--dry-run` also runs for a release that exists and compares its files with the published ones.
 Before a hand run on a ko.N the watch has not released yet, create the stop file above: otherwise the
 watch publishes a `--draft-only` draft at its next tick, and a run on another commit of the same ko.N
 moves the watch's release folder aside (kept as `1.5.0-ko.N.<commit>-<time>`). The driver accepts
-only first-parent commits of the branch (merge results), never a commit from inside a merged PR.
+only a state the branch itself had (the result of a merged change), never a commit from inside one: up
+to the first commit made in the canonical repository that is a first-parent commit (the merge commit of
+a pull request); after it, the head of a merged merge request as the canonical repository records it
+(merge requests are merged fast-forward there, so the first-parent line alone no longer tells).
 Exit 0 done, 1 failed (see `~/work/rdk-release/1.5.0-ko.N/logs/`), 2 refused, 75 waiting.
 While the retired watch is still installed, `launchctl kickstart gui/$(id -u)/net.ranode.dotfiles.rustdesk-release-watch`
 runs one tick of it now.
