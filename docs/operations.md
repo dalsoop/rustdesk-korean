@@ -32,7 +32,7 @@ and keeps a clone of upstream-mono (it fetches from and pushes to its `origin`, 
 | Variable | Role | Default |
 |---|---|---|
 | `RDK_GITLAB_HOST` | GitLab host for `glab api --hostname` | `gitlab.ranode.external.kr` |
-| `RDK_UPSTREAM_MONO_GIT` | git URL of upstream-mono (needs read and branch-push access on the Mac) | `https://<RDK_GITLAB_HOST>/gujoai/apps/upstream-mono.git` |
+| `RDK_UPSTREAM_MONO_GIT` | git URL of upstream-mono (needs read and branch-push access on the Mac) | `https://<RDK_GITLAB_HOST>/ranode/apps/upstream-mono.git` |
 | `RDK_FORK_PROJECT` | project path of the fork's canonical repository on that GitLab (merged-change lookups) | set in `res/release-ko.py` |
 | `RDK_FORK_GIT` | git URL of the canonical repository (needs read and tag-push access on the Mac) | `https://<RDK_GITLAB_HOST>/<RDK_FORK_PROJECT>.git` |
 | `RDK_MIRROR_WAIT_SECONDS` | how long the driver waits for the mirror to deliver the commit, and later the tag, to GitHub | `900` |
@@ -48,7 +48,7 @@ git submodule update --init --recursive      # libs/hbb_common
 Toolchains: the versions pinned in `.github/workflows/build-desktop-ko.yml` (`FLUTTER_VERSION`
 3.24.5, `RUST_VERSION` 1.75, `MAC_RUST_VERSION` 1.81, vcpkg commit) and upstream's vcpkg
 dependencies. The release builds keep the same pins: `res/release-ko-build-windows.ps1` (Windows)
-and the Linux job of `gujoai/apps/upstream-mono`'s CI.
+and the Linux job of `ranode/apps/upstream-mono`'s CI.
 
 The Flutter↔Rust bridge files are generated and git-ignored; without them `flutter analyze` and
 every build fail. Generate them after cloning and after any change to `src/flutter_ffi.rs`:
@@ -98,7 +98,7 @@ queue (`build-pipeline submit … --host m5m1`), never on the M1 MacBooks.
 
 Where each part is built (from 2026-11-23; the owner's choice "둘 다 옮김" in session m5m1, which moved
 Windows and Linux off GitHub-hosted runners): macOS on m5m1, and every signature there; Linux (the
-deb) and Android (the unsigned APK) in the GitLab CI of `gujoai/apps/upstream-mono` (jobs
+deb) and Android (the unsigned APK) in the GitLab CI of `ranode/apps/upstream-mono` (jobs
 `rustdesk:linux-x64` and `rustdesk:android-arm64`); Windows (exe and msi, unsigned as before) on the
 Windows build VM `win-build` with `res/release-ko-build-windows.ps1`. Neither CI nor the VM holds a
 signing key or a publishing token; assembly, checks and the GitHub release happen on m5m1. A run's
@@ -217,7 +217,7 @@ The steps it automates:
    Each run fails unless `spctl` reports "Notarized Developer ID", and writes `<zip>.sha256`.
    `PRINCIPAL_SECRETS_ROOT` (default `~/.environment-secret-broker/principal-secrets-mono`) and
    `SOPS_AGE_KEY_FILE` point at the SOPS repo and its age key.
-4. Android: the unsigned arm64 APK comes from the GitLab mirror `gujoai/apps/upstream-mono`
+4. Android: the unsigned arm64 APK comes from the GitLab mirror `ranode/apps/upstream-mono`
    (an MR moving its `rustdesk/` subtree to the release commit), then on the signing Mac:
    `res/android-sign-release.sh <unsigned.apk> rustdesk-1.5.0-ko.N-aarch64.apk` (checks the pinned
    certificate, writes `.sha256`).

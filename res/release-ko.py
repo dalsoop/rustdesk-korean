@@ -14,7 +14,7 @@ mirror has delivered it, and writes to GitHub only Release objects and their fil
 `branch_state`); N comes from its `version: 1.5.0+68NN` line in flutter/pubspec.yaml. Steps
 (docs/operations.md "Release ko.N"), each skipped when its result is already there and checks out:
 
-  1. Android: gujoai/apps/upstream-mono's `rustdesk/` subtree moved to <commit> by an MR put in its
+  1. Android: ranode/apps/upstream-mono's `rustdesk/` subtree moved to <commit> by an MR put in its
      merge queue; the unsigned APK of the newest `rustdesk:android-arm64` job on a main pipeline whose
      `rustdesk/` equals the commit's tree (checked file by file), signed
      here with res/android-sign-release.sh (pinned certificate, key from Secrets Manager via bwsx).
@@ -89,7 +89,7 @@ import urllib.parse
 # The public GitHub mirror: Release objects and their files are written here, nothing else. win-build clones it.
 REPO = "dalsoop/rustdesk-korean"
 BRANCH = "feat/sync-upstream-1.5.0"
-UM_PROJECT = "gujoai/apps/upstream-mono"
+UM_PROJECT = "ranode/apps/upstream-mono"
 # The GitLab that hosts the canonical repository of this fork and upstream-mono: the API host for glab and the git
 # URLs of both clones. A Mac whose git reaches that GitLab another way (an SSH remote, a url.*.insteadOf) sets
 # RDK_FORK_GIT and RDK_UPSTREAM_MONO_GIT.
@@ -97,7 +97,7 @@ GITLAB_HOST = os.environ.get("RDK_GITLAB_HOST", "gitlab.ranode.external.kr")
 UM_GIT = os.environ.get("RDK_UPSTREAM_MONO_GIT", "https://%s/%s.git" % (GITLAB_HOST, UM_PROJECT))
 # The canonical repository: source is read from it and the release tag is created in it. Its project path is the
 # one configuration value of its address.
-FORK_PROJECT = os.environ.get("RDK_FORK_PROJECT", "gujoai/apps/rustdesk-korean")
+FORK_PROJECT = os.environ.get("RDK_FORK_PROJECT", "ranode/apps/rustdesk-korean")
 FORK_GIT = os.environ.get("RDK_FORK_GIT", "https://%s/%s.git" % (GITLAB_HOST, FORK_PROJECT))
 # The first commit made in the canonical repository. Up to it the branch moved only by merge commits of pull
 # requests on GitHub; after it only by fast-forward merges of merge requests (see Release.branch_state).

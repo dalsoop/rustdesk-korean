@@ -11,7 +11,7 @@
 #
 # The driver on m5m1 first copies this script as build.ps1 and the flutter_rust_bridge output of the commit
 # (bridge_generated.rs, bridge_generated.io.rs, generated_bridge.dart, generated_bridge.freezed.dart,
-# bridge_generated.h; made by gujoai/apps/upstream-mono's CI job rustdesk:bridge) into bridge\ of a staging folder
+# bridge_generated.h; made by ranode/apps/upstream-mono's CI job rustdesk:bridge) into bridge\ of a staging folder
 # of its own (-Stage); an admitted `start` moves them to <Work>\runs\<commit>\. `start` runs the build as the scheduled task `rdk-release-build` (it outlives
 # the SSH session; one build at a time; exit 3 while another commit is building) with its output in
 # <Work>\runs\<commit>\build.log; `status` prints one JSON line (state none/running/done/failed, the exit code
@@ -21,7 +21,7 @@
 # Flutter (sha256 from Flutter's release manifest) with RustDesk's custom Windows engine and the dropdown patch,
 # Rust (rustup, which checks its own downloads), LLVM (pinned sha256), vcpkg (pinned commit), nuget.exe
 # (Authenticode) and brotli in a private Python venv. Visual Studio 2022 with the C++ desktop workload comes from
-# the VM's own provisioning (gujoai/apps/windows-app-mono tools/build-host/provision-tools.ps1 -Step vs).
+# the VM's own provisioning (ranode/apps/windows-app-mono tools/build-host/provision-tools.ps1 -Step vs).
 # The VM holds no signing key or publishing credential: this script only builds; m5m1 collects the files.
 param(
     [ValidateSet('start', 'status', 'build')][string]$Action = 'status',

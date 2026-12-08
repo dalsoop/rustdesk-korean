@@ -1,6 +1,6 @@
 #!/bin/bash
 # Korean fork: zipalign, sign and verify the Android release APK on m5m1.
-# Not a build step: gitlab gujoai/apps/upstream-mono (job rustdesk:android-arm64) builds
+# Not a build step: gitlab ranode/apps/upstream-mono (job rustdesk:android-arm64) builds
 # apk/rustdesk-<versionName>-<commit>-aarch64-unsigned.apk without any key; CI runners never hold
 # the release key. Run this on m5m1 with that artifact.
 #
