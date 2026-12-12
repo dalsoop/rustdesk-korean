@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_hbb/common/public_login.dart';
+import 'package:flutter_hbb/common/widgets/fork_notice.dart';
 import 'package:flutter_hbb/common/widgets/peers_view.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/public_onboarding.dart';
@@ -1498,6 +1499,7 @@ class FfiModel with ChangeNotifier {
     notifyListeners();
 
     if (!isCache) {
+      offerPeerSource(evt['platform_additions']);
       tryUseAllMyDisplaysForTheRemoteSession(peerId);
     }
   }

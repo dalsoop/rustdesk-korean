@@ -640,9 +640,9 @@ class _DesktopTabState extends State<DesktopTab>
                         ),
                         Offstage(
                             offstage: !showTitle,
-                            child: const Text(
-                              kPublicAppDisplayName,
-                              style: TextStyle(fontSize: 13),
+                            child: Text(
+                              forkDisplayName,
+                              style: const TextStyle(fontSize: 13),
                             ).marginOnly(left: 2))
                       ]).marginOnly(
                         left: 5,

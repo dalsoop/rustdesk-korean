@@ -3024,10 +3024,14 @@ int versionCmp(String v1, String v2) {
 /// Its internal app name stays RustDeskPublic (config folder, socket, logs).
 const String kPublicAppDisplayName = 'GUJO Rustdesk';
 
-String get forkDisplayName => isWindows || isLinux || isAndroid ||
-        (isMacOS && bind.mainIsPublicFlavor())
-    ? kPublicAppDisplayName
-    : bind.mainGetAppNameSync();
+String get forkDisplayName {
+  final internal = bind.mainGetAppNameSync();
+  if ((isMacOS && bind.mainIsPublicFlavor()) ||
+      ((isWindows || isLinux || isAndroid) && internal == 'RustDesk')) {
+    return kPublicAppDisplayName;
+  }
+  return internal;
+}
 
 String getWindowName({WindowType? overrideType}) {
   final name = forkDisplayName;

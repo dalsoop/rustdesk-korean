@@ -23,11 +23,12 @@ use std::{
 
 pub const APP_NAME: &str = "RustDeskPublic";
 // Only for user-facing text. APP_NAME remains the configuration and IPC namespace.
-pub fn display_name() -> &'static str {
-    if cfg!(target_os = "macos") && !is_public() {
-        "RustDesk"
+pub fn display_name() -> String {
+    let app = crate::get_app_name();
+    if is_public() || (!cfg!(target_os = "macos") && app == "RustDesk") {
+        "GUJO Rustdesk".to_owned()
     } else {
-        "GUJO Rustdesk"
+        app
     }
 }
 

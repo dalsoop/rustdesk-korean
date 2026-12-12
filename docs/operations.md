@@ -236,6 +236,10 @@ The steps it automates:
 
 ## Internal builds (from ko.24)
 
+From ko.29, do not distribute an internal build or put it into network use unless its
+exact source is already publicly reachable at the corresponding release tag. An untagged
+local test build is not a distributable build.
+
 - ko.24 and later may ship as internal builds (ko.23 was released as a notarized Developer ID
   release on 2026-11-21): made on the company build Mac by the machine-setup
   repo's `ranode-build` script from a merge commit on `feat/sync-upstream-1.5.0`, installed only on

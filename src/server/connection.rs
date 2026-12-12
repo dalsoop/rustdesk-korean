@@ -2012,7 +2012,12 @@ impl Connection {
             platform_additions.insert("support_view_camera".into(), json!(true));
         }
 
-        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+        // Korean fork: advertise the host's source using the existing peer metadata.
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        let mut platform_additions = serde_json::Map::new();
+        platform_additions.insert("gujo_source".into(), json!(crate::fork_update::source_url(
+            VERSION, crate::fork_update::current_ko_release(),
+        )));
         if !platform_additions.is_empty() {
             pi.platform_additions = serde_json::to_string(&platform_additions).unwrap_or("".into());
         }

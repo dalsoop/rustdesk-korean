@@ -90,7 +90,7 @@ pub(super) fn is_matching_entry(
         // Korean fork: recognize both previous and newly branded MSI installations.
         Ok(display_name) => Ok(display_name.eq_ignore_ascii_case(app_name)
             || (app_name == "RustDesk"
-                && display_name.eq_ignore_ascii_case(crate::public_flavor::display_name()))),
+                && display_name.eq_ignore_ascii_case(&crate::public_flavor::display_name()))),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
         Err(err) => bail!(
             "Failed to read {REG_NAME_DISPLAY_NAME} from MSI uninstall entry {key_name}: {err}"

@@ -117,12 +117,25 @@ BRIDGE_FILES = ("bridge_generated.rs", "bridge_generated.io.rs", "generated_brid
 TEAM_ID = "V2Z46YY386"
 # The certificate every fork APK carries (res/android-sign-release.sh pins the same one).
 APK_CERT = "437dfd913ff79a4acb264665f9f03e8d36c978d228f9e7275b0e0eb4539ead7d"
-MAC_APPS = [
-    # (built bundle, name inside the zip, bundle id, zip name pattern)
-    ("RustDesk.app", "RustDesk.app", "com.carriez.rustdesk", "rustdesk-1.5.0-ko.{n}-macos-aarch64.zip"),
-    ("RustDeskPublic.app", "GUJO Rustdesk.app", "net.ranode.rustdesk-public",
-     "rustdesk-public-1.5.0-ko.{n}-macos-aarch64.zip"),
-]
+
+
+def public_name_for(n):
+    # Dry runs also verify or rebuild older, already published archives.
+    if n <= 16:
+        return "RustDesk Public"
+    return "RustDesk (forked ranode)" if n <= 28 else "GUJO Rustdesk"
+
+
+def mac_apps(n):
+    public_name = public_name_for(n)
+    return [
+        # (built bundle, name inside the zip, bundle id, zip name pattern)
+        ("RustDesk.app", "RustDesk.app", "com.carriez.rustdesk", "rustdesk-1.5.0-ko.{n}-macos-aarch64.zip"),
+        ("RustDeskPublic.app", public_name + ".app", "net.ranode.rustdesk-public",
+         "rustdesk-public-1.5.0-ko.{n}-macos-aarch64.zip"),
+    ]
+
+
 LSREGISTER = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/"
               "Support/lsregister")
 HOME = os.path.expanduser("~")
@@ -366,7 +379,7 @@ class Release:
 
     def asset_names(self):
         n = self.n
-        files = [z.format(n=n) for _, _, _, z in MAC_APPS] + [
+        files = [z.format(n=n) for _, _, _, z in mac_apps(self.n)] + [
             "rustdesk-1.5.0-ko.%d-aarch64.apk" % n,
             "rustdesk-1.5.0-ko.%d-x86_64.exe" % n,
             "rustdesk-1.5.0-ko.%d-x86_64.msi" % n,
@@ -1117,7 +1130,7 @@ class Release:
         self.step("macos")
         self.build_hosts["macos"] = "%s (build queue, --host %s); signed and notarized on m5m1" % (BUILD_HOST,
                                                                                                     BUILD_HOST)
-        zips = [os.path.join(self.assets, z.format(n=self.n)) for _, _, _, z in MAC_APPS]
+        zips = [os.path.join(self.assets, z.format(n=self.n)) for _, _, _, z in mac_apps(self.n)]
         if all(os.path.isfile(z) for z in zips):
             try:
                 self.verify_macos()
@@ -1131,7 +1144,7 @@ class Release:
                             os.remove(f)
         out = os.path.join(self.dir, "out")
         built = os.path.isfile(os.path.join(out, "complete")) and all(
-            os.path.isdir(os.path.join(out, a)) for a, _, _, _ in MAC_APPS)
+            os.path.isdir(os.path.join(out, a)) for a, _, _, _ in mac_apps(self.n))
         if built:
             with open(os.path.join(out, "complete")) as f:
                 built = f.read().strip() == self.sha
@@ -1147,13 +1160,13 @@ class Release:
                 with open(os.path.join(self.logs, "build-macos.log"), errors="replace") as f:
                     raise Failed("macOS build job exit %d\n%s" % (p.returncode, tail(f.read(), 12)))
         sign = os.path.join(self.build_dir, "res", "osx-sign-notarize.sh")
-        for (app, name, _, zpat), z in zip(MAC_APPS, zips):
+        for (app, name, _, zpat), z in zip(mac_apps(self.n), zips):
             if os.path.isfile(z) and os.path.isfile(z + ".sha256"):
                 continue
             run(["bash", sign, os.path.join(out, app), name, z],
                 out=os.path.join(self.logs, "notarize-%s.log" % app.split(".")[0]), timeout=2 * 3600)
             log("signed and notarized %s" % os.path.basename(z))
-        for app, _, _, _ in MAC_APPS:
+        for app, _, _, _ in mac_apps(self.n):
             self.lsregister_remove(os.path.join(out, app))
         self.verify_macos()
 
@@ -1167,7 +1180,7 @@ class Release:
         v = os.path.join(self.dir, "verify")
         shutil.rmtree(v, ignore_errors=True)
         try:
-            for app, name, bid, zpat in MAC_APPS:
+            for app, name, bid, zpat in mac_apps(self.n):
                 zname = zpat.format(n=self.n)
                 z = os.path.join(self.assets, zname)
                 d = os.path.join(v, zname)
@@ -1182,7 +1195,7 @@ class Release:
                        for k in ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion")]
                 if got != [bid, "1.5.0", str(self.build_number)]:
                     raise Failed("%s: %s, expected %s 1.5.0 %d" % (zname, got, bid, self.build_number))
-                if bid == "net.ranode.rustdesk-public":
+                if self.n >= 29 and bid == "net.ranode.rustdesk-public":
                     for key in ("CFBundleName", "CFBundleDisplayName"):
                         value = run(["/usr/libexec/PlistBuddy", "-c", "Print :" + key, info]).stdout.strip()
                         if value + ".app" != name:
@@ -1198,7 +1211,7 @@ class Release:
                 self.checks[zname] = "%s %s, team %s, Notarized Developer ID, stapled" % (bid, self.build_number,
                                                                                           TEAM_ID)
         finally:
-            for app, name, bid, zpat in MAC_APPS:
+            for app, name, bid, zpat in mac_apps(self.n):
                 a = os.path.join(v, zpat.format(n=self.n), name)
                 if os.path.isdir(a):
                     run([LSREGISTER, "-u", a], check=False)
@@ -1308,8 +1321,8 @@ class Release:
             "Files",
             "- `rustdesk-1.5.0-ko.%d-macos-aarch64.zip`: main app (\"RustDesk (for korean)\"), Developer ID signed "
             "and notarized (`com.carriez.rustdesk`)" % n,
-            "- `rustdesk-public-1.5.0-ko.%d-macos-aarch64.zip`: GUJO Rustdesk, Developer ID signed and "
-            "notarized (`net.ranode.rustdesk-public`)" % n,
+            "- `rustdesk-public-1.5.0-ko.%d-macos-aarch64.zip`: %s, Developer ID signed and "
+            "notarized (`net.ranode.rustdesk-public`)" % (n, public_name_for(n)),
             "- `rustdesk-1.5.0-ko.%d-x86_64.exe` / `.msi`: Windows x64, unsigned build" % n,
             "- `rustdesk-1.5.0-ko.%d-x86_64.deb`: Linux x64" % n,
             "- `rustdesk-1.5.0-ko.%d-aarch64.apk`: Android arm64, signed with the same key as earlier releases "
