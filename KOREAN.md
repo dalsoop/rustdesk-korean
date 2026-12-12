@@ -257,4 +257,4 @@ RustDesk 프로토콜 버전(`Cargo.toml` 의 `1.5.0`)은 원본과 같게 둡�
 
 ## 라이선스
 
-ko.29부터 접속받는 앱이 소스 주소를 연결 정보에 실어 보냅니다. 같은 기능이 있는 조종 앱은 접속 직후 해당 버전의 소스 알림을 보여 줍니다. 알림을 지원하지 않는 조종 앱에서는 원격 화면의 접속 관리 창이나 설정 → 정보를 이용하세요. 윈도우 설치 프로그램에서도 GNU AGPL-3.0을 확인할 수 있습니다. 각 릴리스의 소스 링크는 빌드에 사용한 태그를 가리킵니다. `git clone --recursive --branch 1.5.0-ko.N https://github.com/dalsoop/rustdesk-korean.git`에서 `N`을 실제 릴리스 번호로 바꾸면 `libs/hbb_common`까지 받습니다. 빌드 방법은 [운영 문서](docs/operations.md)를 참조하세요.
+ko.29부터 접속받는 앱이 소스 주소를 연결 정보에 실어 보냅니다. 같은 기능이 있는 조종 앱은 접속 직후 해당 버전의 소스 알림을 보여 줍니다. 일반 RustDesk 조종 앱에는 대화형 접속 성공 시 세션 채팅으로 자동 소스 안내가 한 번 표시됩니다. 포트 포워딩에는 채팅 없이 연결 정보만 보냅니다. 윈도우 설치 프로그램에서도 GNU AGPL-3.0을 확인할 수 있습니다. 각 릴리스의 소스 링크는 빌드에 사용한 태그를 가리킵니다. `git clone --recursive --branch 1.5.0-ko.N https://github.com/dalsoop/rustdesk-korean.git`에서 `N`을 실제 릴리스 번호로 바꾸면 `libs/hbb_common`까지 받습니다. 빌드 방법은 [운영 문서](docs/operations.md)를 참조하세요.

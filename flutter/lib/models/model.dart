@@ -362,6 +362,7 @@ class FfiModel with ChangeNotifier {
       } else if (name == 'permission') {
         updatePermission(evt, peerId);
       } else if (name == 'chat_client_mode') {
+        if (offerPeerSource(evt['text'])) return;
         parent.target?.chatModel
             .receive(ChatModel.clientModeID, evt['text'] ?? '');
       } else if (name == 'chat_server_mode') {
@@ -1499,7 +1500,6 @@ class FfiModel with ChangeNotifier {
     notifyListeners();
 
     if (!isCache) {
-      offerPeerSource(evt['platform_additions']);
       tryUseAllMyDisplaysForTheRemoteSession(peerId);
     }
   }

@@ -32,6 +32,21 @@ pub fn display_name() -> String {
     }
 }
 
+/// An explicit software notice via the existing session channel, not a modal (which would
+/// dismiss the controller's session picker). No account, clipboard or peer data is sent.
+pub fn source_notice() -> base::message_proto::Message {
+    use base::message_proto::{ChatMessage, Message, Misc};
+    let url = crate::fork_update::source_url(crate::VERSION, crate::fork_update::current_ko_release());
+    let mut misc = Misc::new();
+    misc.set_chat_message(ChatMessage {
+        text: format!("[GUJO Rustdesk · automated AGPL-3.0 source notice] {url}"),
+        ..Default::default()
+    });
+    let mut msg = Message::new();
+    msg.set_misc(misc);
+    msg
+}
+
 pub fn names_local_client(key: &str) -> bool {
     matches!(
         key,
@@ -966,6 +981,14 @@ mod tests {
             "<array>\n\t\t<string>{exe}</string>\n\t\t<string>--server</string>\n\t</array>"
         )));
         assert!(plist.contains("<string>net.ranode.rustdesk-public</string>"));
+    }
+
+    #[test]
+    fn source_notice_offers_the_running_release_to_stock_controllers() {
+        let msg = source_notice();
+        let source = crate::fork_update::source_url(crate::VERSION, crate::fork_update::current_ko_release());
+        assert_eq!(msg.misc().chat_message().text,
+                   format!("[GUJO Rustdesk · automated AGPL-3.0 source notice] {source}"));
     }
 
     #[test]

@@ -23,9 +23,11 @@ From ko.29 GUJO Rustdesk is the display name of the public Mac app and the Andro
 and Linux clients. The main Mac app is still RustDesk (for korean). Asset names are stable
 updater keys. About and the receiving UI offer the source at the exact release tag, including
 the pinned submodule; the offline AGPL text comes directly from `LICENCE`. On login the host
-includes the same exact URL in `PeerInfo.platform_additions` as `gujo_source`. Fork clients
-show a source notice, allowing only this public mirror's tag URLs on an explicit tap. Other
-clients can ignore the additional field; the remote desktop exposes the same source link.
+includes the same exact URL in `PeerInfo.platform_additions` as `gujo_source`. Successful
+interactive logins also receive one explicitly automated notice via the existing session chat
+channel so stock clients see the URL. GUJO clients show it as a notification instead, opening
+only this public mirror's tag URLs on an explicit tap. Never add a message to port-forward
+streams: those switch to tunnel framing and have only the login metadata.
 
 ## Update check
 

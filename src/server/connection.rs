@@ -2173,9 +2173,14 @@ impl Connection {
             }
             self.on_remote_authorized();
         }
+        let offer_source = res.has_peer_info();
         let mut msg_out = Message::new();
         msg_out.set_login_response(res);
         self.send(msg_out).await;
+        // Korean fork: stock controllers ignore platform_additions. Never send this on a raw tunnel.
+        if offer_source {
+            self.send(crate::public_flavor::source_notice()).await;
+        }
         self.update_scoped_login_options().await;
         if let Some((dir, show_hidden)) = self.file_transfer.clone() {
             self.keyboard = false;
