@@ -3022,13 +3022,15 @@ int versionCmp(String v1, String v2) {
 
 /// Korean fork: the Public flavor's display name (CFBundleName, set in build.py's Flavor.xcconfig).
 /// Its internal app name stays RustDeskPublic (config folder, socket, logs).
-const String kPublicAppDisplayName = 'RustDesk (forked ranode)';
+const String kPublicAppDisplayName = 'GUJO Rustdesk';
+
+String get forkDisplayName => isWindows || isLinux || isAndroid ||
+        (isMacOS && bind.mainIsPublicFlavor())
+    ? kPublicAppDisplayName
+    : bind.mainGetAppNameSync();
 
 String getWindowName({WindowType? overrideType}) {
-  // Korean fork: the Public flavor's app name has no space; titles show the display name.
-  final name = bind.mainIsPublicFlavor()
-      ? kPublicAppDisplayName
-      : bind.mainGetAppNameSync();
+  final name = forkDisplayName;
   switch (overrideType ?? kWindowType) {
     case WindowType.Main:
       return name;

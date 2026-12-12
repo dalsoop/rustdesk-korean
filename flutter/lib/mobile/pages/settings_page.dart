@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common/widgets/fork_notice.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:get/get.dart';
@@ -1023,6 +1024,12 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
         SettingsSection(
           title: Text(translate("About")),
           tiles: [
+            if (isAndroid)
+              SettingsTile(
+                title: Text('$forkDisplayName · ${translate('fork_source')} · AGPL-3.0'),
+                leading: const Icon(Icons.code),
+                onPressed: ForkNotice.show,
+              ),
             SettingsTile(
                 onPressed: (context) async {
                   await launchUrl(Uri.parse(url));
@@ -1174,6 +1181,7 @@ void showAbout(OverlayDialogManager dialogManager) {
       title: Text(translate('About RustDesk')),
       content: Wrap(direction: Axis.vertical, spacing: 12, children: [
         Text('Version: $version'),
+        if (isAndroid) const ForkSourceButton(),
         InkWell(
             onTap: () async {
               const url = 'https://rustdesk.com/';

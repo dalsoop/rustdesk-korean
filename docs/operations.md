@@ -140,8 +140,7 @@ With the watch, nothing else was needed:
   merged and the bridge job, starts the Windows build (the longest part, about 13 minutes), builds
   and signs macOS while it runs, collects the APK and the deb (a Windows build that already ended is collected,
   or fails the run, first), then waits for the Windows files.
-- **Checks before Latest** (all automatic): macOS zips hold exactly `RustDesk.app` / `RustDesk
-  (forked ranode).app` with the bundle id, `1.5.0` and build `68NN`, `codesign --verify --deep
+- **Checks before Latest** (all automatic): macOS zips hold exactly `RustDesk.app` / `GUJO Rustdesk.app` with the bundle id, `1.5.0` and build `68NN`, `codesign --verify --deep
   --strict`, team `V2Z46YY386`, `spctl` "Notarized Developer ID", stapled; the APK has versionName
   `1.5.0-ko.N`, versionCode `68NN+2000`, the pinned certificate and v1–v3 signatures; the deb's
   package version is `1.5.0+koN`; LaunchServices lists no build or signing copy of either bundle id;
@@ -211,7 +210,7 @@ The steps it automates:
 3. On the signing Mac:
    ```sh
    res/osx-sign-notarize.sh <…/RustDesk.app> RustDesk.app rustdesk-1.5.0-ko.N-macos-aarch64.zip
-   res/osx-sign-notarize.sh <…/RustDeskPublic.app> "RustDesk (forked ranode).app" \
+   res/osx-sign-notarize.sh <…/RustDeskPublic.app> "GUJO Rustdesk.app" \
        rustdesk-public-1.5.0-ko.N-macos-aarch64.zip
    ```
    Each run fails unless `spctl` reports "Notarized Developer ID", and writes `<zip>.sha256`.
@@ -259,8 +258,8 @@ window quits: unload and remove both plists (admin) before starting ranode.
 ```sh
 osascript -e 'quit app "RustDesk"'             # the main app releases 21118
 rm -rf /Applications/RustDesk.app               # after the cutover is approved
-open -a "/Applications/RustDesk (forked ranode).app"
-printf '%s\n' "$PASSWORD" | "/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic" --set-permanent-password
+open -a "/Applications/GUJO Rustdesk.app"
+printf '%s\n' "$PASSWORD" | "/Applications/GUJO Rustdesk.app/Contents/MacOS/RustDeskPublic" --set-permanent-password
 ```
 
 The last command runs as the logged-in user (never `sudo`), needs ranode's window or its server
@@ -275,7 +274,7 @@ end with the window. The machine setup does this as the console user (no root ne
 agent loads only for that account, so no other account of the Mac starts a receiving `--server`):
 
 ```sh
-exe="/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic"
+exe="/Applications/GUJO Rustdesk.app/Contents/MacOS/RustDeskPublic"
 plist=~/Library/LaunchAgents/com.carriez.RustDeskPublic_server.plist
 "$exe" --server-agent-plist > "$plist"             # exit 0; the command writes no plist itself
 launchctl bootstrap gui/$(id -u) "$plist"
@@ -294,7 +293,7 @@ On each controller Mac, as the logged-in user (ranode may be running), once per 
 again after that device's permanent password or Tailscale address changes:
 
 ```sh
-printf '%s\n' "$PASSWORD" | "/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic" --save-peer-password <target Tailscale IPv4>
+printf '%s\n' "$PASSWORD" | "/Applications/GUJO Rustdesk.app/Contents/MacOS/RustDeskPublic" --save-peer-password <target Tailscale IPv4>
 ```
 
 It prints `Saved for <address>.` and exits 0; 1 means refused input (no Tailscale address, password
@@ -321,9 +320,14 @@ password for <address>". To drop an entry, remove its line from
 
 ## Install by hand on a Mac
 
+From ko.29, back up the former public bundle outside Applications. Never start both copies.
+Where the user-session server agent is installed, arrange another access path first, boot out
+the agent before moving the app and regenerate it from the new executable path before loading
+it again (see “Server agent” above). Renaming the bundle does not update its absolute path.
+
 ```sh
 ditto -x -k rustdesk-public-1.5.0-ko.N-macos-aarch64.zip /tmp/r && \
-  ditto "/tmp/r/RustDesk (forked ranode).app" "/Applications/RustDesk (forked ranode).app"
+  ditto "/tmp/r/GUJO Rustdesk.app" "/Applications/GUJO Rustdesk.app"
 ```
 
 Check the sha256 first. The main app needs Accessibility, Screen Recording and Input Monitoring;

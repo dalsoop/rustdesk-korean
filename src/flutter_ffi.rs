@@ -2711,6 +2711,13 @@ pub fn main_get_printer_names() -> SyncReturn<String> {
 }
 
 pub fn main_get_common(key: String) -> String {
+    // Korean fork: ship the repository license verbatim; no network needed to read it.
+    if key == "fork-license" {
+        return include_str!("../LICENCE").to_owned();
+    }
+    if key == "fork-source" {
+        return crate::fork_update::source_url(crate::VERSION, crate::fork_update::current_ko_release());
+    }
     if key == "is-printer-installed" {
         #[cfg(target_os = "windows")]
         {

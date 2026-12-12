@@ -250,6 +250,10 @@ pub fn translate_locale(name: String, locale: &str) -> String {
         if let Some(value) = placeholder_value.as_ref() {
             s = s.replace("{}", &value);
         }
+        // Korean fork: name this app, not upstream servers or the software on a peer.
+        if matches!(name.as_str(), "About RustDesk" | "Show RustDesk") {
+            return s.replace("RustDesk", crate::public_flavor::display_name());
+        }
         if !crate::is_rustdesk() {
             if s.contains("RustDesk")
                 && !name.starts_with("upgrade_rustdesk_server_pro")

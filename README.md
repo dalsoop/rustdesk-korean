@@ -1,4 +1,6 @@
-# RustDesk Korean (rustdesk-korean)
+# GUJO Rustdesk (rustdesk-korean)
+
+**GUJO가 2026-12-13에 수정한 RustDesk 기반 비공식 배포판입니다. RustDesk 프로젝트가 제작하거나 보증한 제품이 아닙니다.** [GNU AGPL-3.0](LICENCE)으로 배포합니다. 설정 → 정보에서 이 빌드의 소스와 라이선스 전문을 볼 수 있습니다.
 
 **한국어 사용자를 위한 RustDesk 1.5.0 포크입니다.** 원격 접속 중에도 한/영 키가 운영체제와 관계없이 동작하게 하고, 안드로이드 화면 키보드로 한글을 칠 때 글자가 부서지는 문제를 고쳤습니다.
 
@@ -24,9 +26,10 @@
 
 | 플랫폼 | 파일 | 비고 |
 |---|---|---|
-| macOS (Apple Silicon) | `rustdesk-1.5.0-ko.N-macos-aarch64.zip` | Developer ID 서명·공증. 공식 판을 바꾸면 화면 기록·손쉬운 사용 권한을 다시 켜야 하고, 공식 자동 업데이트는 꺼야 합니다 |
+| GUJO Rustdesk (Apple Silicon) | `rustdesk-public-1.5.0-ko.N-macos-aarch64.zip` | ko.29부터 `GUJO Rustdesk.app`. 이전 버전 교체 시 [경로 변경 안내](KOREAN.md)를 먼저 읽으세요. |
+| RustDesk (for korean) (Apple Silicon) | `rustdesk-1.5.0-ko.N-macos-aarch64.zip` | Developer ID 서명·공증. 공식 판을 바꾸면 화면 기록·손쉬운 사용 권한을 다시 켜야 하고, 공식 자동 업데이트는 꺼야 합니다 |
 | Windows x64 | `rustdesk-1.5.0-ko.N-x86_64.msi` / `.exe` | 서명하지 않은 빌드라 처음 실행할 때 SmartScreen 경고가 뜹니다 |
-| Linux x64 (.deb) | `rustdesk-1.5.0-x86_64.deb` | Pop!_OS 24.04 에서 확인했습니다 |
+| Linux x64 (.deb) | `rustdesk-1.5.0-ko.N-x86_64.deb` | Pop!_OS 24.04 에서 확인했습니다 |
 | Android arm64 | `rustdesk-1.5.0-ko.N-aarch64.apk` | 이 포크의 이전 판 위에 업데이트로 설치됩니다 |
 
 ## 브랜치와 라이선스

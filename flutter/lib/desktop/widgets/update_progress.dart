@@ -30,7 +30,7 @@ void handleUpdate(String releasePageUrl) {
     return CustomAlertDialog(
         title: Obx(() => Text(translate(_isExtracting.isTrue
             ? 'Preparing for installation ...'
-            : 'Downloading {$appName}'))),
+            : 'Downloading {$forkDisplayName}'))),
         content:
             UpdateProgress(releasePageUrl, downloadUrl, downloadId, onCanceled)
                 .marginSymmetric(horizontal: 8)
@@ -230,8 +230,8 @@ class UpdateProgressState extends State<UpdateProgress> {
     msgBox(
       gFFI.sessionId,
       'custom-nocancel',
-      '{$appName} Update',
-      '{$appName}-to-update-tip',
+      '{$forkDisplayName} Update',
+      '{$forkDisplayName}-to-update-tip',
       '',
       gFFI.dialogManager,
       onSubmit: () {

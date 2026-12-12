@@ -43,8 +43,9 @@ This file is written in English only.
 
 - MUST NOT change: `com.carriez.rustdesk`, app name `RustDesk`, scheme `rustdesk`, bundle file
   `RustDesk.app` (main); `net.ranode.rustdesk-public`, `RustDeskPublic`, `rustdeskpublic` (ranode).
-- The shown name "RustDesk (forked ranode)" is written in two places that must stay equal:
-  `RUSTDESK_DISPLAY_NAME` in `build.py` and `kPublicAppDisplayName` in `flutter/lib/common.dart`.
+- The shown name "GUJO Rustdesk" must agree across packaging, Rust and Flutter:
+  `RUSTDESK_DISPLAY_NAME` in `build.py`, `display_name()` in `src/public_flavor.rs`, and
+  `kPublicAppDisplayName` in `flutter/lib/common.dart`. Preserve the release asset names.
 - `RUSTDESK_FLAVOR` accepts only unset or `public`; `build.py` fails on anything else.
 
 ## Flavor gating

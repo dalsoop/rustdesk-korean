@@ -10,7 +10,7 @@ own update check, and people downloading from the Releases page.
 | Asset | Content | Consumer expectation |
 |---|---|---|
 | `rustdesk-1.5.0-ko.N-macos-aarch64.zip` | `RustDesk.app` (main app), notarized, stapled | unzip with `ditto -x -k`; top-level entry is exactly `RustDesk.app` |
-| `rustdesk-public-1.5.0-ko.N-macos-aarch64.zip` | ranode, notarized | top-level entry is exactly `RustDesk (forked ranode).app` (until ko.16 `RustDesk Public.app`) |
+| `rustdesk-public-1.5.0-ko.N-macos-aarch64.zip` | ranode, notarized | top-level entry is exactly `GUJO Rustdesk.app` (ko.17–28 `RustDesk (forked ranode).app`; until ko.16 `RustDesk Public.app`) |
 | `rustdesk-1.5.0-ko.N-aarch64.apk` | Android arm64, pinned certificate | installs over any earlier fork APK |
 | `rustdesk-1.5.0-ko.N-x86_64.exe`, `rustdesk-1.5.0-ko.N-x86_64.msi` | Windows x64 from CI | exact names: the Windows updater downloads `rustdesk-<tag>-x86_64.{exe,msi}` |
 | `rustdesk-1.5.0-ko.N-x86_64.deb` | Linux x64 from CI | package version `1.5.0+koN` |
@@ -18,6 +18,11 @@ own update check, and people downloading from the Releases page.
 
 Errors: a missing asset or wrong sha256 means the consumer must not install; asset names never
 change once published.
+
+From ko.29 GUJO Rustdesk is the display name of the public Mac app and the Android, Windows
+and Linux clients. The main Mac app is still RustDesk (for korean). Asset names are stable
+updater keys. About and the receiving UI offer the source at the exact release tag, including
+the pinned submodule; the offline AGPL text comes directly from `LICENCE`.
 
 ## Update check
 
@@ -45,12 +50,12 @@ Local setting (per user, Settings → General → Keyboard; not settable with `-
 Android: `korean-toggle-key` holds the 한/영 button's pinned key (unset = auto).
 
 `--option` is accepted only from an installed app whose executable sits under
-`/Applications/<app name>.app`; ranode's bundle is `RustDesk (forked ranode).app`, not
+`/Applications/<app name>.app`; ranode's bundle is `GUJO Rustdesk.app`, not
 `RustDeskPublic.app`, so `--option` never applies to ranode.
 
 ## ranode password command (from ko.23)
 
-- Call: `"/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic" --set-permanent-password`,
+- Call: `"/Applications/GUJO Rustdesk.app/Contents/MacOS/RustDeskPublic" --set-permanent-password`,
   run as the logged-in user while ranode is running (its window or, from ko.28, its server agent);
   the password is the first line of stdin.
 - Output: `Done!` and exit 0 when ranode applied it.
@@ -59,7 +64,7 @@ Android: `korean-toggle-key` holds the 한/영 button's pinned key (unset = auto
 
 ## ranode incoming policy command (from ko.24)
 
-- Call: `"/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic" --set-incoming-policy [--extra-subnets <list>|none] [--approve-mode password|both]`,
+- Call: `"/Applications/GUJO Rustdesk.app/Contents/MacOS/RustDeskPublic" --set-incoming-policy [--extra-subnets <list>|none] [--approve-mode password|both]`,
   run as the logged-in user while ranode is **not** running; the policy applies at ranode's next start.
 - At least one flag, each at most once. `<list>`: 1–8 comma-separated `a.b.c.d/n` entries (spaces
   around entries ignored), each without host bits and wholly inside 10.0.0.0/8, 172.16.0.0/12 or
@@ -75,7 +80,7 @@ Android: `korean-toggle-key` holds the 한/영 button's pinned key (unset = auto
 
 ## ranode server agent command (from ko.28, macOS)
 
-- Call: `"/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic" --server-agent-plist`,
+- Call: `"/Applications/GUJO Rustdesk.app/Contents/MacOS/RustDeskPublic" --server-agent-plist`,
   any user, ranode running or not. It writes no plist and loads nothing; ranode's normal start-up
   runs first, as for every ranode command (log folder; the one-time cleanup of old own-server
   entries if it never ran).

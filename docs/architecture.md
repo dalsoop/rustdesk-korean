@@ -32,8 +32,8 @@ One source tree, two builds. `RUSTDESK_FLAVOR=public` is read by `build.py` (wri
 
 | | Main app | ranode |
 |---|---|---|
-| Display name | "RustDesk (for korean)" (localized display name added by `build.py` after the build) | "RustDesk (forked ranode)" |
-| Bundle file | `/Applications/RustDesk.app` | `/Applications/RustDesk (forked ranode).app` |
+| Display name | "RustDesk (for korean)" (localized display name added by `build.py` after the build) | "GUJO Rustdesk" |
+| Bundle file | `/Applications/RustDesk.app` | `/Applications/GUJO Rustdesk.app` |
 | Bundle id / app name / scheme | `com.carriez.rustdesk` / `RustDesk` / `rustdesk` | `net.ranode.rustdesk-public` / `RustDeskPublic` / `rustdeskpublic` |
 | Config, IPC socket, logs | under `RustDesk` | under `RustDeskPublic` (never shared) |
 | Rendezvous server | the owner's own RustDesk server, reachable only inside Tailscale | public RustDesk server (internet tab; registers its ID there, shown in the left pane from ko.24) |

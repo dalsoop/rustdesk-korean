@@ -6,6 +6,11 @@
 
 pub const REPO_OWNER: &str = "dalsoop";
 pub const REPO_NAME: &str = "rustdesk-korean";
+
+pub fn source_url(version: &str, ko: u32) -> String {
+    format!("https://github.com/{REPO_OWNER}/{REPO_NAME}/tree/{version}-ko.{ko}")
+}
+
 /// Only the newest non-prerelease, non-draft release ("Latest").
 pub const LATEST_RELEASE_API_URL: &str =
     "https://api.github.com/repos/dalsoop/rustdesk-korean/releases/latest";
@@ -59,6 +64,14 @@ fn parse_number(s: &str) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn offers_the_exact_source_tag_not_latest() {
+        assert_eq!(
+            source_url("1.5.0", 29),
+            "https://github.com/dalsoop/rustdesk-korean/tree/1.5.0-ko.29"
+        );
+    }
 
     #[test]
     fn parses_fork_release_tags() {

@@ -1,7 +1,7 @@
 name: flutter unit tests (soft keyboard / Korean)
 
 # Pure Dart tests for the fork's own Flutter code: the mobile soft-keyboard
-# path and the RustDesk (forked ranode) Tailscale/on-prem logic. The build
+# path and the GUJO Rustdesk Tailscale/on-prem logic. The build
 # workflows only build, so these run separately and quickly.
 on:
   workflow_dispatch:

@@ -139,7 +139,7 @@ Widget _choiceCard(BuildContext context, IconData icon, String title,
   );
 }
 
-/// "RustDesk (forked ranode) 1.5.0 (ko.N)" in the tab bar, so this window is never taken for the main
+/// "GUJO Rustdesk 1.5.0 (ko.N)" in the tab bar, so this window is never taken for the main
 /// RustDesk app. The fork build number is upstream build * 100 + N (pubspec.yaml).
 class PublicAppLabel extends StatelessWidget {
   const PublicAppLabel({Key? key}) : super(key: key);

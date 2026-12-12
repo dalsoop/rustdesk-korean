@@ -22,6 +22,15 @@ use std::{
 };
 
 pub const APP_NAME: &str = "RustDeskPublic";
+// Only for user-facing text. APP_NAME remains the configuration and IPC namespace.
+pub fn display_name() -> &'static str {
+    if cfg!(target_os = "macos") && !is_public() {
+        "RustDesk"
+    } else {
+        "GUJO Rustdesk"
+    }
+}
+
 // Fixed identity (docs/standards.md); the server agent's AssociatedBundleIdentifiers.
 const BUNDLE_ID: &str = "net.ranode.rustdesk-public";
 // Tailscale's IPv4 and IPv6 ranges, in the whitelist's comma-separated form.
@@ -922,7 +931,7 @@ mod tests {
 
     #[test]
     fn server_agent_restarts_and_runs_only_in_the_login_session() {
-        let exe = "/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic";
+        let exe = "/Applications/GUJO Rustdesk.app/Contents/MacOS/RustDeskPublic";
         let plist = server_agent_plist("com.carriez.RustDeskPublic_server", exe);
         assert!(plist.contains("<key>LimitLoadToSessionType</key>\n\t<string>Aqua</string>"));
         assert!(!plist.contains("LoginWindow"));

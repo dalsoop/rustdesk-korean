@@ -89,6 +89,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     }
   }
 
+  // Korean fork: FindWindow must use the same title Flutter sets, not the config name.
+  if (app_name == L"RustDesk") app_name = L"GUJO Rustdesk";
+
   // Uri links dispatch
   HWND hwnd = ::FindWindowW(getWindowClassName(), app_name.c_str());
   if (hwnd != NULL) {

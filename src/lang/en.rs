@@ -296,7 +296,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("public_missing_help", "No RustDesk answered on this device. Install RustDesk there, then turn on \"Enable direct IP access\" in Settings → Security. If RustDesk is already installed, it may be closed or its LAN discovery may be off."),
         ("public_offline_help", "This device is offline or not connected to Tailscale. Turn it on and connect it to Tailscale, then try again."),
         ("public_internet_login_tip", "Connecting over the internet needs a sign-in. It is free: sign in with Google or another account, then enter the ID the other person gives you."),
-        ("public_config_input", "To control the remote device with the keyboard, turn on \"RustDesk (forked ranode)\" in System Settings → Privacy & Security → Input Monitoring."),
+        ("public_config_input", "To control the remote device with the keyboard, turn on \"GUJO Rustdesk\" in System Settings → Privacy & Security → Input Monitoring."),
         ("public_ts_not_responding_tip", "Tailscale is installed but did not answer. This screen checks again by itself and moves on once Tailscale answers. If it stays here, open the Tailscale app."),
         ("public_welcome_internet_tip", "Connect to another person's device over the internet with the RustDesk ID and password they give you; sign in with a RustDesk account first. Once Tailscale is installed on this Mac, a list of team devices appears here too."),
         ("public_no_tailscale_hint", "Install Tailscale on this Mac to see your team's devices here."),
@@ -307,8 +307,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("public_password_set", "Password: set"),
         ("public_password_not_set", "Password: not set · until then only someone at this Mac can let a device in"),
         ("public_incoming_stopped", "Not receiving connections now (service stopped)"),
-        ("public_config_screen", "For another device to see this Mac's screen, turn on \"RustDesk (forked ranode)\" in System Settings → Privacy & Security → Screen & System Audio Recording."),
-        ("public_config_acc", "For another device to control this Mac, turn on \"RustDesk (forked ranode)\" in System Settings → Privacy & Security → Accessibility."),
+        ("public_config_screen", "For another device to see this Mac's screen, turn on \"GUJO Rustdesk\" in System Settings → Privacy & Security → Screen & System Audio Recording."),
+        ("public_config_acc", "For another device to control this Mac, turn on \"GUJO Rustdesk\" in System Settings → Privacy & Security → Accessibility."),
         ("public_ts_unreadable_tip", "Tailscale answered, but not with a status this app can read. This screen checks again by itself. If it stays here, open the Tailscale app or update Tailscale."),
         ("public_ts_connecting_tip", "Tailscale is starting or reconnecting, for example after sleep or a network change. This screen moves on by itself once it is connected."),
         ("public_ts_other_user_tip", "Another user account on this computer is using Tailscale. Disconnect it there, or open the Tailscale app here and take it over."),
@@ -317,5 +317,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("public_incoming_checking_tailscale", "Checking Tailscale · this Mac's Tailscale address appears once it is connected"),
         ("public_incoming_port_busy", "Not receiving connections now: another app (such as the main RustDesk app) holds port 21118. Quit it, then start this app again."),
         ("public_incoming_no_tailscale_tip", "Other devices can connect to this Mac only through Tailscale. Install Tailscale on this Mac to receive connections from devices in your tailnet."),
+        ("fork_source", "Source code"),
+        ("fork_notice", "Modified by GUJO on 2026-12-13: Korean input and branding. Based on RustDesk; not made or endorsed by the RustDesk project. Distributed under GNU AGPL-3.0 without warranty."),
     ].iter().cloned().collect();
 }

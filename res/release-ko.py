@@ -120,7 +120,7 @@ APK_CERT = "437dfd913ff79a4acb264665f9f03e8d36c978d228f9e7275b0e0eb4539ead7d"
 MAC_APPS = [
     # (built bundle, name inside the zip, bundle id, zip name pattern)
     ("RustDesk.app", "RustDesk.app", "com.carriez.rustdesk", "rustdesk-1.5.0-ko.{n}-macos-aarch64.zip"),
-    ("RustDeskPublic.app", "RustDesk (forked ranode).app", "net.ranode.rustdesk-public",
+    ("RustDeskPublic.app", "GUJO Rustdesk.app", "net.ranode.rustdesk-public",
      "rustdesk-public-1.5.0-ko.{n}-macos-aarch64.zip"),
 ]
 LSREGISTER = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/"
@@ -1182,6 +1182,11 @@ class Release:
                        for k in ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion")]
                 if got != [bid, "1.5.0", str(self.build_number)]:
                     raise Failed("%s: %s, expected %s 1.5.0 %d" % (zname, got, bid, self.build_number))
+                if bid == "net.ranode.rustdesk-public":
+                    for key in ("CFBundleName", "CFBundleDisplayName"):
+                        value = run(["/usr/libexec/PlistBuddy", "-c", "Print :" + key, info]).stdout.strip()
+                        if value + ".app" != name:
+                            raise Failed("%s: %s does not match %s" % (zname, key, name))
                 run(["codesign", "--verify", "--deep", "--strict", a])
                 dv = run(["codesign", "-dv", a]).stderr
                 if "TeamIdentifier=%s" % TEAM_ID not in dv:
@@ -1286,7 +1291,10 @@ class Release:
                     prev[1], "\n".join("- %s (%s)" % (t, ref) if ref.startswith("#") else "- %s" % t
                                         for ref, t in prs) or "- (no merged changes found)")
         body = [
-            "Korean guide: https://github.com/%s/blob/%s/KOREAN.md" % (REPO, BRANCH),
+            "Based on RustDesk. Modified by GUJO, not made or endorsed by the RustDesk project.",
+            "[Corresponding Source](https://github.com/%s/tree/%s) · "
+            "[AGPL-3.0](https://github.com/%s/blob/%s/LICENCE) · "
+            "[Korean guide](https://github.com/%s/blob/%s/KOREAN.md)" % (REPO, tag, REPO, tag, REPO, tag),
             "",
             "Released from the default branch at %s by the release driver on the release Mac." % self.short,
             "",
@@ -1300,7 +1308,7 @@ class Release:
             "Files",
             "- `rustdesk-1.5.0-ko.%d-macos-aarch64.zip`: main app (\"RustDesk (for korean)\"), Developer ID signed "
             "and notarized (`com.carriez.rustdesk`)" % n,
-            "- `rustdesk-public-1.5.0-ko.%d-macos-aarch64.zip`: RustDesk (forked ranode), Developer ID signed and "
+            "- `rustdesk-public-1.5.0-ko.%d-macos-aarch64.zip`: GUJO Rustdesk, Developer ID signed and "
             "notarized (`net.ranode.rustdesk-public`)" % n,
             "- `rustdesk-1.5.0-ko.%d-x86_64.exe` / `.msi`: Windows x64, unsigned build" % n,
             "- `rustdesk-1.5.0-ko.%d-x86_64.deb`: Linux x64" % n,

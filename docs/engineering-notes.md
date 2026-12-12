@@ -112,11 +112,11 @@ local keys kept going to the peer; release both when the mode changes (fixed ko.
 
 ## `--option` never reaches ranode
 
-- Symptom: `sudo "/Applications/RustDesk (forked ranode).app/Contents/MacOS/RustDeskPublic" --option …`
+- Symptom: `sudo "/Applications/GUJO Rustdesk.app/Contents/MacOS/RustDeskPublic" --option …`
   prints "Installation and administrative privileges required!".
 - Cause: `--option` needs `platform::is_installed()`, which checks that the executable sits under
   `/Applications/<app name>.app`; ranode's app name is `RustDeskPublic` but its bundle is
-  `RustDesk (forked ranode).app`. The value is also handed over IPC to the running app, which
+  `GUJO Rustdesk.app`. The value is also handed over IPC to the running app, which
   writes its own config, so the app must be running.
 - Response: ranode settings that must be set come from `override_settings()` in code, never from
   the machine setup's `--option`; its permanent password goes in with

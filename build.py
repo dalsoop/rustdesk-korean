@@ -387,7 +387,7 @@ Maintainer: rustdesk <info@rustdesk.com>
 Homepage: https://rustdesk.com
 Depends: libgtk-3-0t64 | libgtk-3-0, libxcb-randr0, libxdo3 | libxdo4, libxfixes3, libxcb-shape0, libxcb-xfixes0, libasound2t64 | libasound2, libsystemd0, curl, libva2, libva-drm2, libva-x11-2, libgstreamer-plugins-base1.0-0, gstreamer1.0-pipewire%s
 Recommends: libayatana-appindicator3-1
-Description: A remote control software.
+Description: GUJO Rustdesk - remote desktop based on RustDesk
 
 """ % (version, get_deb_arch(), get_deb_extra_depends())
     file = open(control_file_path, "w")
@@ -964,7 +964,7 @@ PUBLIC_FLAVOR_XCCONFIG = f'''PRODUCT_NAME = {PUBLIC_APP_NAME}
 // MainMenu.xib names its classes in module RustDesk.
 PRODUCT_MODULE_NAME = RustDesk
 RUSTDESK_BUNDLE_IDENTIFIER = net.ranode.rustdesk-public
-RUSTDESK_DISPLAY_NAME = RustDesk (forked ranode)
+RUSTDESK_DISPLAY_NAME = GUJO Rustdesk
 RUSTDESK_URL_SCHEME = rustdeskpublic
 '''
 
@@ -975,7 +975,7 @@ def macos_app_bundle():
 
 # Korean fork: the main (incoming) app shows as "RustDesk (for korean)" in Finder, Launchpad,
 # Spotlight and the privacy settings, with a green badge, so it never looks like the official
-# RustDesk or like RustDesk (forked ranode). The bundle file must stay RustDesk.app (the service
+# RustDesk or like GUJO Rustdesk. The bundle file must stay RustDesk.app (the service
 # plists, the updater and src/platform/macos.rs use /Applications/RustDesk.app), so this is a
 # localized display name: CFBundleDisplayName equals the file name and en.lproj/InfoPlist.strings
 # carries the shown name. Added after the build so the Public flavor never gets these resources.
@@ -1024,6 +1024,14 @@ def build_flutter_dmg(version, features):
     system2(
         f'FLUTTER_XCODE_ARCHS={mac_arch} FLUTTER_XCODE_ONLY_ACTIVE_ARCH=YES flutter build macos --release')
     system2(f'cp -rf ../target/release/service ./build/macos/Build/Products/Release/{macos_app_bundle()}/Contents/MacOS/')
+    # The native macOS About panel is separate from Flutter Settings → About.
+    credits = os.path.join(flutter_build_dir, macos_app_bundle(), 'Contents', 'Resources', 'Credits.html')
+    with open(credits, 'w', encoding='utf-8') as f:
+        tag = f'{version}-ko.{get_ko_release()}'
+        f.write('<meta charset="utf-8"><center>Modified by GUJO, 2026-12-13. Based on RustDesk; '
+                'not made or endorsed by the RustDesk project.<br>'
+                f'<a href="https://github.com/dalsoop/rustdesk-korean/tree/{tag}">Source code ({tag})</a>'
+                f' · <a href="https://github.com/dalsoop/rustdesk-korean/blob/{tag}/LICENCE">AGPL-3.0</a></center>')
     # Korean fork: RustDesk Public gets its own Dock/Finder icon (globe badge) so it never looks
     # like the main app. The bundle is re-signed afterwards (res/osx-sign-notarize.sh).
     if RUSTDESK_FLAVOR == 'public':

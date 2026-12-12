@@ -5,7 +5,7 @@ This file is written in English only.
 A personal fork of upstream RustDesk 1.5.0 for the owner's own devices: Korean input and the
 한/영 key across macOS, Windows, Linux and Android, plus two macOS apps built from one tree —
 the main app "RustDesk (for korean)" (accepts incoming connections; to be removed from the owner's
-Macs) and the second app "RustDesk (forked ranode)" (on-prem tab over Tailscale, internet tab over
+Macs) and the second app "GUJO Rustdesk" (on-prem tab over Tailscale, internet tab over
 the public RustDesk server, and from ko.23 also incoming from the tailnet; from ko.24 also by its
 RustDesk ID, through the same per-Mac whitelist). Users: the owner's Macs, the office Linux server, the owner's Android phone,
 the Windows machines that receive (set up by hand with upstream's options, docs/operations.md).

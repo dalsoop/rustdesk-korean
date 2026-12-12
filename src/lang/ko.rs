@@ -865,7 +865,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("public_missing_help", "이 기기에서 응답한 RustDesk가 없습니다. 그 기기에 RustDesk를 설치한 뒤 설정 → 보안 → \"직접 IP 액세스 허용\"을 켜세요. 이미 설치되어 있다면 RustDesk가 꺼져 있거나 LAN 검색이 꺼져 있을 수 있습니다."),
         ("public_offline_help", "이 기기가 꺼져 있거나 Tailscale에 연결되어 있지 않습니다. 기기를 켜고 Tailscale에 연결한 뒤 다시 시도하세요."),
         ("public_internet_login_tip", "인터넷으로 접속하려면 로그인이 필요합니다. 로그인은 무료이며 Google 등의 계정으로 할 수 있습니다. 로그인한 뒤 상대가 알려 준 ID를 입력하세요."),
-        ("public_config_input", "키보드로 원격 기기를 제어하려면 시스템 설정 → 개인정보 보호 및 보안 → 입력 모니터링에서 \"RustDesk (forked ranode)\"를 켜세요."),
+        ("public_config_input", "키보드로 원격 기기를 제어하려면 시스템 설정 → 개인정보 보호 및 보안 → 입력 모니터링에서 \"GUJO Rustdesk\"를 켜세요."),
         ("Tailscale is not responding", "Tailscale이 응답하지 않습니다"),
         ("public_ts_not_responding_tip", "Tailscale이 설치되어 있지만 응답하지 않았습니다. 이 화면은 스스로 다시 확인하고, Tailscale이 응답하면 다음 확인 때 넘어갑니다. 계속 이 화면이면 Tailscale 앱을 열어 보세요."),
         ("RustDesk installed, ready to connect", "RustDesk 있음 · 바로 접속"),
@@ -887,8 +887,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("public_password_set", "비밀번호: 설정됨"),
         ("public_password_not_set", "비밀번호: 설정 안 됨 · 그동안은 이 Mac 앞에서 수락해야만 들어옵니다"),
         ("public_incoming_stopped", "지금은 접속받지 않음 (서비스 중지됨)"),
-        ("public_config_screen", "다른 기기가 이 Mac의 화면을 보려면 시스템 설정 → 개인정보 보호 및 보안 → 화면 및 시스템 오디오 녹음에서 \"RustDesk (forked ranode)\"를 켜세요."),
-        ("public_config_acc", "다른 기기가 이 Mac을 조작하려면 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 \"RustDesk (forked ranode)\"를 켜세요."),
+        ("public_config_screen", "다른 기기가 이 Mac의 화면을 보려면 시스템 설정 → 개인정보 보호 및 보안 → 화면 및 시스템 오디오 녹음에서 \"GUJO Rustdesk\"를 켜세요."),
+        ("public_config_acc", "다른 기기가 이 Mac을 조작하려면 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 \"GUJO Rustdesk\"를 켜세요."),
         ("Could not read the Tailscale status", "Tailscale 상태를 읽지 못했습니다"),
         ("public_ts_unreadable_tip", "Tailscale이 응답했지만 이 앱이 읽을 수 있는 상태가 아니었습니다. 이 화면은 스스로 다시 확인합니다. 계속 이 화면이면 Tailscale 앱을 열어 보거나 Tailscale을 업데이트하세요."),
         ("Tailscale is connecting", "Tailscale이 연결하는 중입니다"),
@@ -902,5 +902,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("public_incoming_checking_tailscale", "Tailscale 상태를 확인하는 중입니다 · 연결되면 이 Mac의 Tailscale 주소가 나타납니다"),
         ("public_incoming_port_busy", "지금은 접속받지 않음: 다른 앱(RustDesk 본 앱 등)이 21118 포트를 쓰고 있습니다. 그 앱을 끈 뒤 이 앱을 다시 실행하세요."),
         ("public_incoming_no_tailscale_tip", "다른 기기는 Tailscale을 거쳐서만 이 Mac에 접속할 수 있습니다. 같은 Tailscale 망의 기기에서 접속받으려면 이 Mac에 Tailscale을 설치하세요."),
+        ("fork_source", "소스 코드"),
+        ("fork_notice", "GUJO가 2026-12-13에 한글 입력 지원과 제품 표시를 반영한 RustDesk 기반 수정판입니다. RustDesk 프로젝트가 제작하거나 보증한 제품이 아닙니다. GNU AGPL-3.0으로 배포하며 보증은 제공하지 않습니다."),
     ].iter().cloned().collect();
 }

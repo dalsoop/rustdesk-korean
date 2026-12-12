@@ -11,7 +11,7 @@ This file is written in English only.
   so its 한/영 is whatever its "Select the previous / next input source" shortcuts are (F18 when Caps
   Lock is remapped, ⌃Space by default), plus LANG1, Caps Lock when "Use Caps Lock to switch to and
   from ABC" is on, and 🌐 tapped alone when "Press 🌐 to" is "Change Input Source".
-- **Main app** "RustDesk (for korean)" and **ranode** "RustDesk (forked ranode)": the two macOS apps.
+- **Main app** "RustDesk (for korean)" and **ranode** "GUJO Rustdesk": the two macOS apps.
   "RustDesk Public" / "public flavor" in code, file names and release zips means ranode.
 - **ko.N**: the fork release number. Release tag `1.5.0-ko.N`.
 
