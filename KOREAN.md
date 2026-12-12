@@ -257,4 +257,4 @@ RustDesk 프로토콜 버전(`Cargo.toml` 의 `1.5.0`)은 원본과 같게 둡�
 
 ## 라이선스
 
-각 릴리스의 소스 링크는 빌드에 사용한 태그를 가리킵니다. `git clone --recursive --branch 1.5.0-ko.N https://github.com/dalsoop/rustdesk-korean.git`에서 `N`을 실제 릴리스 번호로 바꾸면 `libs/hbb_common`까지 받습니다. 빌드 방법은 [운영 문서](docs/operations.md)를 참조하세요.
+윈도우 설치 프로그램에서도 GNU AGPL-3.0을 확인할 수 있습니다. 각 릴리스의 소스 링크는 빌드에 사용한 태그를 가리킵니다. `git clone --recursive --branch 1.5.0-ko.N https://github.com/dalsoop/rustdesk-korean.git`에서 `N`을 실제 릴리스 번호로 바꾸면 `libs/hbb_common`까지 받습니다. 빌드 방법은 [운영 문서](docs/operations.md)를 참조하세요.

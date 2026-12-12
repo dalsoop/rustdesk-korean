@@ -31,6 +31,31 @@ pub fn display_name() -> &'static str {
     }
 }
 
+pub fn names_local_client(key: &str) -> bool {
+    matches!(
+        key,
+        "About RustDesk"
+            | "Show RustDesk"
+            | "Keep RustDesk background service"
+            | "android_input_permission_tip1"
+            | "android_input_permission_tip2"
+            | "android_open_battery_optimizations_tip"
+            | "install_tip"
+            | "config_acc"
+            | "config_screen"
+            | "config_input"
+            | "config_microphone"
+            | "scam_text1"
+            | "selinux_tip"
+            | "allow-only-conn-window-open-tip"
+            | "floating_window_tip"
+            | "allow-insecure-tls-fallback-tip"
+            | "disable-udp-tip"
+            | "Send keys typed in the RustDesk window only · No permission needed · Mac shortcuts stay on this Mac"
+            | "Input Monitoring: not allowed, so Input source 2 (RustDesk window keys only) is in use. Allow it, then restart RustDesk."
+    )
+}
+
 // Fixed identity (docs/standards.md); the server agent's AssociatedBundleIdentifiers.
 const BUNDLE_ID: &str = "net.ranode.rustdesk-public";
 // Tailscale's IPv4 and IPv6 ranges, in the whitelist's comma-separated form.

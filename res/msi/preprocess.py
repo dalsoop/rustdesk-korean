@@ -27,15 +27,15 @@ g_arpsystemcomponent = {
     },
     "Contact": {
         "msi": "ARPCONTACT",
-        "v": "https://github.com/rustdesk/rustdesk",
+        "v": "https://github.com/dalsoop/rustdesk-korean",
     },
     "HelpLink": {
         "msi": "ARPHELPLINK",
-        "v": "https://github.com/rustdesk/rustdesk/issues/",
+        "v": "https://github.com/dalsoop/rustdesk-korean/issues/",
     },
     "ReadMe": {
         "msi": "ARPREADME",
-        "v": "https://github.com/rustdesk/rustdesk",
+        "v": "https://github.com/dalsoop/rustdesk-korean",
     },
 }
 
@@ -281,6 +281,9 @@ def replace_app_name_in_langs(app_name):
         with open(file_path, "r", encoding="utf-8") as f:
             lines = f.readlines()
         for i, line in enumerate(lines):
+            # The service manages this startup filename and the driver owns the printer name.
+            if app_name == "GUJO Rustdesk" and ('Id="SC_Client_Tray"' in line or 'Id="MyInstallDirDlgPrinter"' in line):
+                continue
             lines[i] = line.replace("RustDesk", app_name)
         with open(file_path, "w", encoding="utf-8") as f:
             f.writelines(lines)
@@ -504,6 +507,14 @@ def init_global_vars(dist_dir, app_name, args):
 
 def update_license_file(app_name):
     if app_name == "RustDesk":
+        # Upstream's installer displays a website privacy policy in its license dialog.
+        root = Path(__file__).resolve().parents[2]
+        text = (root / "LICENCE").read_text(encoding="ascii")
+        text = text.replace("\\", r"\\").replace("{", r"\{").replace("}", r"\}")
+        notice = ("GUJO Rustdesk - based on RustDesk, modified by GUJO on 2026-12-13. "
+                  "Not made or endorsed by the RustDesk project. Source: see Settings > About.")
+        rtf = r"{\rtf1\ansi " + notice + r"\par " + text.replace("\n", "\\par ") + "}"
+        (root / "res/msi/Package/License.rtf").write_text(rtf, encoding="ascii")
         return
     license_file = Path(sys.argv[0]).parent.joinpath("Package/License.rtf")
     with open(license_file, "r", encoding="utf-8") as f:
