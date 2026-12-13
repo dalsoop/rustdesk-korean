@@ -253,9 +253,9 @@ RustDesk 프로토콜 버전(`Cargo.toml` 의 `1.5.5`)은 원본과 같게 둡�
    - 본 앱: `RustDesk.app` → `rustdesk-1.5.5-ko.N-macos-aarch64.zip`
    - Public: `RustDeskPublic.app` → name inside the zip `GUJO Rustdesk.app` (until ko.16 `RustDesk Public.app`), `rustdesk-public-1.5.5-ko.N-macos-aarch64.zip`
 3. Windows and Linux (from 2026-11-23): the Linux deb is built by the `rustdesk:linux-x64` job of `ranode/apps/upstream-mono`'s GitLab CI, and the Windows exe and msi by `res/release-ko-build-windows.ps1` on the Windows build VM; the release driver collects both (docs/operations.md "Release ko.N").
-4. 안드로이드: gitlab `ranode/apps/upstream-mono` 에 `rustdesk/` subtree 를 새 머리로 맞추는 MR 을 내면 CI 가 서명 없는 APK(`apk/rustdesk-1.5.5-ko.N-<커밋>-aarch64-unsigned.apk`)를 만듭니다. CI 러너는 서명 키를 갖지 않습니다. 그 아티팩트를 m5m1 에 받아 `res/android-sign-release.sh <unsigned.apk> rustdesk-1.5.5-ko.N-aarch64.apk` 로 서명합니다. 키는 Bitwarden Secrets Manager `android-signing` 프로젝트에서 `bwsx` 로 이 스크립트에만 들어가고, 서명 인증서 SHA-256 이 기존 APK 와 같지 않으면 실패합니다(`43:7D:FD:91:…:AD:7D`). 결과 `.apk` 옆에 `.sha256` 을 씁니다. 도구는 m5m1 의 `~/work/sdk`(build-tools 34.0.0, JDK 17)입니다.
+4. 안드로이드: 빌드 저장소의 `rustdesk/` subtree를 새 머리로 맞추면 CI가 서명 없는 APK(`apk/rustdesk-1.5.5-ko.N-<커밋>-aarch64-unsigned.apk`)를 만듭니다. CI 러너는 서명 키를 갖지 않습니다. 서명용 맥에서 `res/android-sign-release.sh <unsigned.apk> rustdesk-1.5.5-ko.N-aarch64.apk`로 서명합니다. 기존 APK의 인증서 SHA-256과 다르면 실패하며 결과 `.apk` 옆에 `.sha256`을 씁니다.
 5. GitHub 릴리스 `1.5.5-ko.N` 에 네 플랫폼 파일과 GUJO Rustdesk 맥 zip, 각 `.sha256` 을 올립니다.
-6. gitlab1 은 host-infra 의 `versions.rustdesk`(`1.5.5+koN`), sha256, 주소를 바꾸는 MR 로 올립니다.
+6. 리눅스 서버는 배포 설정의 `versions.rustdesk`(`1.5.5+koN`), sha256, 주소를 바꾸는 MR 로 올립니다.
 
 ## 라이선스
 

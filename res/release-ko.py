@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 """Korean fork: release driver. Turns a commit on the default branch into the GitHub release
-`1.5.5-ko.N` on the release Mac (m5m1), every step resumable.
+`1.5.5-ko.N` on the release Mac, every step resumable.
 
     res/release-ko.py [--dry-run | --draft-only] [--work DIR] [--wait-seconds S] <commit>
 
