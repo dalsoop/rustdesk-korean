@@ -7,7 +7,7 @@
 #
 # <src> is a clean checkout of <commit> (the script refuses any other HEAD or tracked changes),
 # <out> receives RustDesk.app (main app) and RustDeskPublic.app (ranode), unsigned, plus
-# source-commit / source-tree. <build> is the expected CFBundleVersion (68NN, the pubspec build
+# source-commit / source-tree. <build> is the expected CFBundleVersion (73NN, the pubspec build
 # number). Signing is a separate step (res/osx-sign-notarize.sh); no key is read here.
 #
 # Toolchains: the SDK folder ($RDK_SDK, default ~/work/sdk on m5m1) with Flutter 3.24.5, cargo-home
@@ -41,7 +41,7 @@ if [ -n "$(git status --porcelain --untracked-files=no -- . ':!flutter/pubspec.l
   echo "source has local changes" >&2
   exit 1
 fi
-grep -q "^version: 1\.5\.0+$build\$" flutter/pubspec.yaml || { echo "pubspec version is not 1.5.0+$build" >&2; exit 1; }
+grep -q "^version: 1\.5\.5+$build\$" flutter/pubspec.yaml || { echo "pubspec version is not 1.5.5+$build" >&2; exit 1; }
 
 rm -rf "$out"
 mkdir -p "$out"

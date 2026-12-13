@@ -13,7 +13,7 @@ use hbb_common::{
     anyhow::anyhow, bail, config::LocalConfig, get_version_number, log,
     rendezvous_proto::ConnType, ResultType,
 };
-use base::message_proto::*;
+use base::{config::keys, message_proto::*};
 use serde::Serialize;
 use serde_json::json;
 #[cfg(target_os = "windows")]
@@ -36,6 +36,11 @@ pub(crate) const APP_TYPE_MAIN: &str = "main";
 pub(crate) const APP_TYPE_CM: &str = "cm";
 #[cfg(any(target_os = "android", target_os = "ios"))]
 pub(crate) const APP_TYPE_CM: &str = "main";
+
+#[cfg(target_os = "macos")]
+const CORE_MAIN_EXIT_SUCCESS: i32 = 0;
+#[cfg(target_os = "macos")]
+const CORE_MAIN_EXIT_FAILURE: i32 = 1;
 
 // Do not remove the following constants.
 // Uncomment them when they are used.
@@ -102,6 +107,8 @@ fn load_plugin_in_app_path(dll_name: &str) -> Result<Library, LibError> {
 
 /// FFI for rustdesk core's main entry.
 /// Return true if the app should continue running with UI(possibly Flutter), false if the app should exit.
+/// On macOS, command-only paths exit here because the Swift caller ignores
+/// the return value; update failures must therefore use a non-zero exit status.
 #[cfg(not(windows))]
 #[no_mangle]
 pub extern "C" fn rustdesk_core_main() -> bool {
@@ -116,11 +123,18 @@ pub extern "C" fn rustdesk_core_main() -> bool {
         }
     }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    if crate::core_main::core_main().is_some() {
-        return true;
-    } else {
-        #[cfg(target_os = "macos")]
-        std::process::exit(0);
+    match crate::core_main::core_main() {
+        Some(crate::core_main::CoreMainAction::StartUi(_)) => return true,
+        Some(crate::core_main::CoreMainAction::ExitFailure(err)) => {
+            eprintln!("Command failed: {err}");
+            log::error!("Command failed: {err}");
+            #[cfg(target_os = "macos")]
+            std::process::exit(CORE_MAIN_EXIT_FAILURE);
+        }
+        None => {
+            #[cfg(target_os = "macos")]
+            std::process::exit(CORE_MAIN_EXIT_SUCCESS);
+        }
     }
     #[cfg(not(target_os = "macos"))]
     false
@@ -138,8 +152,14 @@ pub extern "C" fn rustdesk_core_main_args(args_len: *mut c_int) -> *mut *mut c_c
     unsafe { std::ptr::write(args_len, 0) };
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
-        if let Some(args) = crate::core_main::core_main() {
-            return rust_args_to_c_args(args, args_len);
+        match crate::core_main::core_main() {
+            Some(crate::core_main::CoreMainAction::StartUi(args)) => {
+                return rust_args_to_c_args(args, args_len);
+            }
+            Some(crate::core_main::CoreMainAction::ExitFailure(err)) => {
+                log::error!("Command failed: {err}");
+            }
+            None => {}
         }
         return std::ptr::null_mut() as _;
     }
@@ -973,6 +993,19 @@ impl InvokeUiSession for FlutterHandler {
     fn on_connected(&self, _conn_type: ConnType) {}
 
     fn msgbox(&self, msgtype: &str, title: &str, text: &str, link: &str, retry: bool) {
+        if msgtype == "custom-error-trusted-device" {
+            const ERROR_DURATION_MS: u32 = 10_000;
+            self.push_event(
+                "toast",
+                &[
+                    ("type", json!("error")),
+                    ("text", json!(text)),
+                    ("dur_msec", json!(ERROR_DURATION_MS)),
+                ],
+                &[],
+            );
+            return;
+        }
         let has_retry = if retry { "true" } else { "" };
         self.push_event(
             "msgbox",
@@ -1283,6 +1316,7 @@ pub fn session_add(
     password: String,
     is_shared_password: bool,
     conn_token: Option<String>,
+    login_method: &str,
 ) -> ResultType<FlutterSession> {
     let conn_type = if is_file_transfer {
         ConnType::FILE_TRANSFER
@@ -1353,6 +1387,7 @@ pub fn session_add(
         get_adapter_luid(),
         shared_password,
         conn_token,
+        login_method,
     );
     // Korean fork: never copy the saved password's hash into the peer's remembered password.
     if from_saved_password {
@@ -1665,8 +1700,10 @@ pub fn get_cur_peer_id() -> String {
 }
 
 pub fn set_cur_session_id(session_id: SessionID) {
-    if get_cur_session_id() != session_id {
-        *CUR_SESSION_ID.write().unwrap() = session_id;
+    let mut current = CUR_SESSION_ID.write().unwrap();
+    if *current != session_id {
+        crate::keyboard::shortcuts::transfer_released_modifiers(&current, &session_id);
+        *current = session_id;
     }
 }
 
@@ -2089,6 +2126,29 @@ pub mod sessions {
         SESSIONS.read().unwrap().get(&(peer_id, conn_type)).cloned()
     }
 
+    pub fn close_other_connections_on_remote_desktop_window_close(desktop: &FlutterSession) {
+        if !LocalConfig::get_bool_option(
+            keys::OPTION_ALLOW_CLOSE_OTHER_CONNECTIONS_ON_REMOTE_DESKTOP_WINDOW_CLOSE,
+        ) || !desktop.is_default()
+        {
+            return;
+        }
+        let peer_id = desktop.get_id();
+        let sessions: Vec<_> = SESSIONS
+            .read()
+            .unwrap()
+            .iter()
+            .filter(|((id, conn_type), _)| id == &peer_id && *conn_type != ConnType::DEFAULT_CONN)
+            .map(|(_, session)| session.clone())
+            .collect();
+        for session in sessions {
+            session.close();
+            session
+                .ui_handler
+                .push_event::<&str>("close_connection", &[], &[]);
+        }
+    }
+
     #[inline]
     pub fn remove_session_by_session_id(id: &SessionID) -> Option<FlutterSession> {
         let mut remove_peer_key = None;
@@ -2336,6 +2396,78 @@ pub mod sessions {
                 && s.session_handlers.read().unwrap().len() != 0
                 && s.connection_round_state.lock().unwrap().is_connected()
         })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use hbb_common::{config::OVERWRITE_LOCAL_SETTINGS, tokio::sync::mpsc};
+
+        #[test]
+        fn closing_last_desktop_window_stops_same_peer_connections_before_ui_cleanup() {
+            let mut receivers = Vec::new();
+            let (desktop_id, display_id) = (SessionID::new_v4(), SessionID::new_v4());
+            for (id, kind) in [
+                ("close-test-a", ConnType::DEFAULT_CONN),
+                ("close-test-a", ConnType::FILE_TRANSFER),
+                ("close-test-a", ConnType::PORT_FORWARD),
+                ("close-test-a", ConnType::RDP),
+                ("close-test-a", ConnType::VIEW_CAMERA),
+                ("close-test-a", ConnType::TERMINAL),
+                ("close-test-b", ConnType::FILE_TRANSFER),
+            ] {
+                let session = FlutterSession::default();
+                let mut lc = session.lc.write().unwrap();
+                lc.initialize(id.into(), kind, None, false, None, None, None, "");
+                drop(lc);
+                let (tx, rx) = mpsc::unbounded_channel();
+                *session.sender.write().unwrap() = Some(tx);
+                if kind == ConnType::DEFAULT_CONN {
+                    let mut handlers = session.session_handlers.write().unwrap();
+                    handlers.insert(desktop_id, Default::default());
+                    handlers.insert(display_id, Default::default());
+                }
+                SESSIONS.write().unwrap().insert((id.into(), kind), session);
+                receivers.push((id, kind, rx));
+            }
+            let option = keys::OPTION_ALLOW_CLOSE_OTHER_CONNECTIONS_ON_REMOTE_DESKTOP_WINDOW_CLOSE;
+            let previous = OVERWRITE_LOCAL_SETTINGS
+                .read()
+                .unwrap()
+                .get(option)
+                .cloned();
+            let desktop = get_session_by_session_id(&desktop_id).unwrap();
+            for value in ["", "N"] {
+                OVERWRITE_LOCAL_SETTINGS
+                    .write()
+                    .unwrap()
+                    .insert(option.into(), value.into());
+                close_other_connections_on_remote_desktop_window_close(&desktop);
+                assert!(receivers
+                    .iter_mut()
+                    .all(|(_, _, rx)| rx.try_recv().is_err()));
+            }
+            OVERWRITE_LOCAL_SETTINGS
+                .write()
+                .unwrap()
+                .insert(option.into(), "Y".into());
+            crate::flutter_ffi::session_close(display_id);
+            for (_, kind, rx) in &mut receivers {
+                assert!(*kind == ConnType::DEFAULT_CONN || rx.try_recv().is_err());
+            }
+            crate::flutter_ffi::session_close(desktop_id);
+            for (id, kind, mut rx) in receivers {
+                let closed = matches!(rx.try_recv(), Ok(Data::Close));
+                assert_eq!(closed, id == "close-test-a", "{id} {kind:?}");
+                SESSIONS.write().unwrap().remove(&(id.into(), kind));
+            }
+            let mut options = OVERWRITE_LOCAL_SETTINGS.write().unwrap();
+            if let Some(previous) = previous {
+                options.insert(option.into(), previous);
+            } else {
+                options.remove(option);
+            }
+        }
     }
 }
 

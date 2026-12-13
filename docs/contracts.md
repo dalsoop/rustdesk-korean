@@ -5,15 +5,15 @@ This file is written in English only.
 Consumers: the owner's machine-setup scripts, the office server's infrastructure repo, the apps'
 own update check, and people downloading from the Releases page.
 
-## Release assets (GitHub `dalsoop/rustdesk-korean`, tag `1.5.0-ko.N`)
+## Release assets (GitHub `dalsoop/rustdesk-korean`, tag `1.5.5-ko.N`)
 
 | Asset | Content | Consumer expectation |
 |---|---|---|
-| `rustdesk-1.5.0-ko.N-macos-aarch64.zip` | `RustDesk.app` (main app), notarized, stapled | unzip with `ditto -x -k`; top-level entry is exactly `RustDesk.app` |
-| `rustdesk-public-1.5.0-ko.N-macos-aarch64.zip` | ranode, notarized | top-level entry is exactly `GUJO Rustdesk.app` (ko.17–28 `RustDesk (forked ranode).app`; until ko.16 `RustDesk Public.app`) |
-| `rustdesk-1.5.0-ko.N-aarch64.apk` | Android arm64, pinned certificate | installs over any earlier fork APK |
-| `rustdesk-1.5.0-ko.N-x86_64.exe`, `rustdesk-1.5.0-ko.N-x86_64.msi` | Windows x64 from CI | exact names: the Windows updater downloads `rustdesk-<tag>-x86_64.{exe,msi}` |
-| `rustdesk-1.5.0-ko.N-x86_64.deb` | Linux x64 from CI | package version `1.5.0+koN` |
+| `rustdesk-1.5.5-ko.N-macos-aarch64.zip` | `RustDesk.app` (main app), notarized, stapled | unzip with `ditto -x -k`; top-level entry is exactly `RustDesk.app` |
+| `rustdesk-public-1.5.5-ko.N-macos-aarch64.zip` | ranode, notarized | top-level entry is exactly `GUJO Rustdesk.app` (ko.17–28 `RustDesk (forked ranode).app`; until ko.16 `RustDesk Public.app`) |
+| `rustdesk-1.5.5-ko.N-aarch64.apk` | Android arm64, pinned certificate | installs over any earlier fork APK |
+| `rustdesk-1.5.5-ko.N-x86_64.exe`, `rustdesk-1.5.5-ko.N-x86_64.msi` | Windows x64 from CI | exact names: the Windows updater downloads `rustdesk-<tag>-x86_64.{exe,msi}` |
+| `rustdesk-1.5.5-ko.N-x86_64.deb` | Linux x64 from CI | package version `1.5.5+koN` |
 | `<asset>.sha256` | `shasum -a 256` line for each asset | consumers compare and refuse a mismatch |
 
 Errors: a missing asset or wrong sha256 means the consumer must not install; asset names never
@@ -34,6 +34,7 @@ streams: those switch to tunnel framing and have only the login metadata.
 - Input: `GET https://api.github.com/repos/dalsoop/rustdesk-korean/releases/latest`.
 - Processing: tag parsed as `<version>-ko.<N>`; newer when `(version, N)` > the build's
   (`RUSTDESK_KO_RELEASE` from `flutter/pubspec.yaml`).
+- Windows checks the exact asset name, URL, size and SHA-256 digest from the stable GitHub Latest record over strict TLS and the matching `.sha256` before downloading. The fork does not ship upstream-signed manifests.
 - Output: Windows downloads `…/releases/download/<tag>/rustdesk-<tag>-x86_64.{exe,msi}`; other
   platforms show `https://github.com/dalsoop/rustdesk-korean/releases/tag/<tag>`.
 - Errors: a tag that does not parse, a prerelease/draft, or a download URL outside this repo's

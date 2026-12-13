@@ -33,9 +33,9 @@ This file is written in English only.
 ## Versioning
 
 - MUST bump the release only in the `version:` line of `flutter/pubspec.yaml`, as
-  `1.5.0+<6800+N>`, in the PR that ships ko.N. MUST NOT edit derived versions (Android gradle,
-  Windows, .deb, About) by hand, and MUST NOT change `Cargo.toml`'s `1.5.0`.
-- One tag per release, `1.5.0-ko.N`, on the commit both macOS apps and all platforms are built from.
+  `1.5.5+<7300+N>`, in the PR that ships ko.N. MUST NOT edit derived versions (Android gradle,
+  Windows, .deb, About) by hand, and MUST NOT change `Cargo.toml`'s `1.5.5`.
+- One tag per release, `1.5.5-ko.N`, on the commit both macOS apps and all platforms are built from.
   The release driver creates it in the canonical repository and it reaches GitHub through the mirror;
   a GitHub Release is created only on a tag that is already there (`--verify-tag`).
 

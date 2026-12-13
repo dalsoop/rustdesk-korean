@@ -107,8 +107,8 @@ local keys kept going to the peer; release both when the mode changes (fixed ko.
    `keyboard.rs`, the fork URL check in `updater.rs`, `bind.mainIsPublicFlavor()` branches in the
    desktop home, and the flavor/branding steps in `build.py`/`build.rs`.
 5. Run every verification gate; build both macOS flavors once.
-6. If upstream's version leaves 1.5.0, the build-number base (68) and the release tag prefix change
-   with it — decide that before the next release.
+6. When upstream changes version, update the build-number base and release prefix together.
+   For 1.5.5 use 73 and `1.5.5-ko.N`, continuing at ko.30; the canonical branch name stays unchanged.
 
 ## `--option` never reaches ranode
 

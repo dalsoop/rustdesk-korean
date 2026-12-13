@@ -193,7 +193,7 @@ impl Drop for KcpStream {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::time::Duration;
 
@@ -205,7 +205,7 @@ mod tests {
         (Arc::new(a), Arc::new(b))
     }
 
-    async fn establish() -> ((KcpStream, Stream), (KcpStream, Stream)) {
+    pub(crate) async fn establish() -> ((KcpStream, Stream), (KcpStream, Stream)) {
         let (a, b) = connected_pair().await;
         let (accept_res, connect_res) = tokio::join!(
             KcpStream::accept(b, Duration::from_secs(5), None),
@@ -274,41 +274,5 @@ mod tests {
             }
         }
         assert_eq!(got, N, "graceful close lost frames");
-    }
-
-    // Socket errors on the connected UDP socket (ICMP unreachable after the peer
-    // vanishes) are advisory: the io loop must treat them as loss - keep accepting
-    // writes, keep running - rather than tearing the session down. Whether the OS
-    // actually surfaces ECONNREFUSED here is platform-dependent; either way the
-    // session must stay alive for this window.
-    #[tokio::test]
-    async fn test_kcp_io_treats_socket_errors_as_loss() {
-        let ((_guard_a, mut stream_a), (guard_b, stream_b)) = establish().await;
-
-        // Kill the peer entirely: endpoint stops, socket closes.
-        drop(stream_b);
-        drop(guard_b);
-        tokio::time::sleep(Duration::from_millis(50)).await;
-
-        for _ in 0..10 {
-            stream_a
-                .send_bytes(Bytes::from_static(b"into the void"))
-                .await
-                .expect("socket errors must be treated as loss, not stream failure");
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    }
-
-    // The connect deadline must hold when nothing answers: no hang, prompt error.
-    #[tokio::test]
-    async fn test_kcp_connect_timeout_without_peer() {
-        let (a, _b) = connected_pair().await;
-        let start = tokio::time::Instant::now();
-        let res = KcpStream::connect(a, Duration::from_millis(600)).await;
-        assert!(res.is_err(), "connect must fail with no peer endpoint");
-        assert!(
-            start.elapsed() < Duration::from_secs(5),
-            "connect did not honor its deadline"
-        );
     }
 }

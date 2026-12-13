@@ -1,0 +1,16 @@
+# RustDesk 1.5.5 c8fcee54: non-ASCII filename parser test fixture, identical to the public tag.
+src/custom_server.rs:generic-api-key:241
+# RustDesk 1.5.5 c8fcee54: non-ASCII filename parser test fixture, identical to the public tag.
+src/custom_server.rs:generic-api-key:246
+# RustDesk 1.5.5 c8fcee54: localized server address example in id_input_tip, identical to the public tag.
+src/lang/da.rs:generic-api-key:543
+# RustDesk 1.5.5 c8fcee54: localized server address example in web_id_input_tip, identical to the public tag.
+src/lang/es.rs:generic-api-key:627
+# RustDesk 1.5.5 c8fcee54: localized server address example in id_input_tip, identical to the public tag.
+src/lang/fa.rs:generic-api-key:543
+# RustDesk 1.5.5 c8fcee54: localized server address example in web_id_input_tip, identical to the public tag.
+src/lang/fa.rs:generic-api-key:627
+# RustDesk 1.5.5 c8fcee54: localized server address example in id_input_tip, identical to the public tag.
+src/lang/hr.rs:generic-api-key:543
+# RustDesk 1.5.5 c8fcee54: localized server address example in id_input_tip, identical to the public tag.
+src/lang/id.rs:generic-api-key:543

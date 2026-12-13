@@ -60,3 +60,6 @@ flutter/web/
 /third_party/libdrmtap/
 # dryforge planning docs and task worktrees (local only)
 .dryforge/
+# Local git worktrees
+.worktrees/
+flutter/*.sh

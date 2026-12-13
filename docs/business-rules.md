@@ -13,7 +13,7 @@ This file is written in English only.
   from ABC" is on, and 🌐 tapped alone when "Press 🌐 to" is "Change Input Source".
 - **Main app** "RustDesk (for korean)" and **ranode** "GUJO Rustdesk": the two macOS apps.
   "RustDesk Public" / "public flavor" in code, file names and release zips means ranode.
-- **ko.N**: the fork release number. Release tag `1.5.0-ko.N`.
+- **ko.N**: the fork release number. Release tag `1.5.5-ko.N`.
 
 ## 한/영 across operating systems (desktop controlling side)
 
@@ -148,13 +148,13 @@ Option `enable-input-source-toggle`, default **on** (turned off only with
 
 ## Versions
 
-- Build number = 68 × 100 + N (upstream 1.5.0 is build 68): ko.9 → `1.5.0+6809`. N runs 1–99:
+- Build number = 73 × 100 + N (upstream 1.5.5 is build 73): ko.9 → `1.5.5+7309`. N runs 1–99:
   the ko number is read as build % 100, so ko.100 would read as ko.0; a build number below 100
   means "no ko number" (upstream versioning).
-- Derived versions: Linux .deb `1.5.0+koN` (sorts after `1.5.0` for apt); Windows file and MSI
-  version `1.5.0.68NN`; Android versionName `1.5.0-ko.N`, versionCode build + 2000 (arm64 split);
-  macOS `CFBundleShortVersionString 1.5.0`, `CFBundleVersion 68NN`; About shows "1.5.0 (ko.N)".
-- RustDesk protocol version stays `1.5.0` so the fork interoperates with official RustDesk.
+- Derived versions: Linux .deb `1.5.5+koN` (sorts after `1.5.5` for apt); Windows file and MSI
+  version `1.5.5.73NN`; Android versionName `1.5.5-ko.N`, versionCode build + 2000 (arm64 split);
+  macOS `CFBundleShortVersionString 1.5.5`, `CFBundleVersion 73NN`; About shows "1.5.5 (ko.N)".
+- RustDesk protocol version stays `1.5.5` so the fork interoperates with official RustDesk.
 - Update check: only this fork's GitHub "Latest" release (no prerelease, no draft); a tag
   `X-ko.N` is newer when `(X, N)` is greater than the build's. Windows installs the `.exe`/`.msi`;
   macOS, Linux and Android show a link to the release page only. The macOS root updater never runs

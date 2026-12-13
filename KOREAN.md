@@ -2,6 +2,8 @@
 
 **GUJO가 2026-12-13에 수정한 RustDesk 기반 비공식 배포판입니다. RustDesk 프로젝트가 제작하거나 보증한 제품이 아닙니다.** [GNU AGPL-3.0](LICENCE)으로 배포합니다. 설정 → 정보에서 이 빌드의 소스와 라이선스 전문을 볼 수 있습니다.
 
+**1.5.5-ko.30 빌드:** 리눅스 x86-64 기본 deb에 Wayland용 DRM 화면 캡처를 포함합니다. 기본값은 꺼짐입니다. 지원하는 PC에서 관리자가 `allow-drm-capture=Y`로 켜야 하며, 세션이 바뀌면 기존 가상 입력 연결이 해제됩니다.
+
 **ko.29 변경:** 맥의 두 번째 앱 `RustDesk (forked ranode)`와 안드로이드·윈도우·리눅스의 표시 이름이 `GUJO Rustdesk`로 바뀝니다. 맥 본 앱 `RustDesk (for korean)`과 설정 폴더, 번들 ID, URL 스킴, 서명 키, 업데이트 파일명은 바뀌지 않습니다.
 
 맥에서 교체할 때 두 사본을 함께 실행하지 마세요. 기존 창과 접속받기용 LaunchAgent를 먼저 종료하고 이전 앱을 응용 프로그램 폴더 밖에 백업한 뒤 `GUJO Rustdesk.app`을 넣습니다. `--server-agent-plist`로 만든 에이전트는 이전 절대 경로를 담고 있으므로 새 앱에서 다시 생성해 등록해야 합니다. 원격으로만 접속 가능한 맥에서는 대체 접속 수단을 마련한 뒤 교체하세요.
@@ -230,31 +232,31 @@ Tailscale is optional (from ko.18). The app shows the on-prem tab only when Tail
 
 ## 릴리스 (Releasing)
 
-포크 릴리스 번호(ko.N)는 `flutter/pubspec.yaml` 의 `version:` 한 줄에서만 올립니다. 빌드 번호는 "원본 빌드 번호 × 100 + N" 입니다(원본 1.5.0 은 68 이라 ko.9 는 `1.5.0+6809`).
+포크 릴리스 번호(ko.N)는 `flutter/pubspec.yaml` 의 `version:` 한 줄에서만 올립니다. 빌드 번호는 "원본 빌드 번호 × 100 + N" 입니다(원본 1.5.5 은 73 이라 ko.9 는 `1.5.5+7309`).
 
 | 플랫폼 | 버전 (ko.9 예) | 어디서 나오나 |
 |---|---|---|
-| 리눅스 .deb | `1.5.0+ko9` (원본 `1.5.0` 보다 뒤로 정렬되어 apt 가 업그레이드로 봄) | `build.py` 의 `get_ko_release()` |
-| 윈도우 exe | 파일 버전 `1.5.0.6809` | Flutter 빌드 번호 |
-| 윈도우 msi | `1.5.0.6809` | `res/release-ko-build-windows.ps1` passes the build number to `preprocess.py --revision-version` |
-| 안드로이드 | versionName `1.5.0-ko.9`, versionCode `8809`(arm64 분할 APK 라 Flutter 가 빌드 번호에 2000 을 더함) | `flutter/android/app/build.gradle` |
-| macOS | CFBundleShortVersionString `1.5.0`, CFBundleVersion `6809` | Flutter 빌드 번호 |
-| 정보 화면 | "버전: 1.5.0 (ko.9)" | `desktop_setting_page.dart` |
+| 리눅스 .deb | `1.5.5+ko9` (원본 `1.5.5` 보다 뒤로 정렬되어 apt 가 업그레이드로 봄) | `build.py` 의 `get_ko_release()` |
+| 윈도우 exe | 파일 버전 `1.5.5.7309` | Flutter 빌드 번호 |
+| 윈도우 msi | `1.5.5.7309` | `res/release-ko-build-windows.ps1` passes the build number to `preprocess.py --revision-version` |
+| 안드로이드 | versionName `1.5.5-ko.9`, versionCode `9309`(arm64 분할 APK 라 Flutter 가 빌드 번호에 2000 을 더함) | `flutter/android/app/build.gradle` |
+| macOS | CFBundleShortVersionString `1.5.5`, CFBundleVersion `7309` | Flutter 빌드 번호 |
+| 정보 화면 | "버전: 1.5.5 (ko.9)" | `desktop_setting_page.dart` |
 
-RustDesk 프로토콜 버전(`Cargo.toml` 의 `1.5.0`)은 원본과 같게 둡니다. 다른 RustDesk 와 접속할 때 쓰는 값이라서입니다.
+RustDesk 프로토콜 버전(`Cargo.toml` 의 `1.5.5`)은 원본과 같게 둡니다. 다른 RustDesk 와 접속할 때 쓰는 값이라서입니다.
 
 버전 변경을 병합한 뒤 릴리스 맥에서 `res/release-ko.py`를 실행합니다(`docs/operations.md`의 “By hand” 참조).
 
 순서:
 1. `version:` 줄의 끝 두 자리를 올리는 PR 을 기본 브랜치에 병합합니다.
 2. macOS: build on the release Mac m5m1 (from ko.22; earlier releases were built on m5m2) and sign and notarize there with the Developer ID (V2Z46YY386) (bundle id `com.carriez.rustdesk` unchanged). Build `RUSTDESK_FLAVOR=public` from the same commit so RustDesk Public ships with it. Sign, notarize and zip with `res/osx-sign-notarize.sh <built .app> <name inside the zip> <zip>`.
-   - 본 앱: `RustDesk.app` → `rustdesk-1.5.0-ko.N-macos-aarch64.zip`
-   - Public: `RustDeskPublic.app` → name inside the zip `GUJO Rustdesk.app` (until ko.16 `RustDesk Public.app`), `rustdesk-public-1.5.0-ko.N-macos-aarch64.zip`
+   - 본 앱: `RustDesk.app` → `rustdesk-1.5.5-ko.N-macos-aarch64.zip`
+   - Public: `RustDeskPublic.app` → name inside the zip `GUJO Rustdesk.app` (until ko.16 `RustDesk Public.app`), `rustdesk-public-1.5.5-ko.N-macos-aarch64.zip`
 3. Windows and Linux (from 2026-11-23): the Linux deb is built by the `rustdesk:linux-x64` job of `ranode/apps/upstream-mono`'s GitLab CI, and the Windows exe and msi by `res/release-ko-build-windows.ps1` on the Windows build VM; the release driver collects both (docs/operations.md "Release ko.N").
-4. 안드로이드: gitlab `ranode/apps/upstream-mono` 에 `rustdesk/` subtree 를 새 머리로 맞추는 MR 을 내면 CI 가 서명 없는 APK(`apk/rustdesk-1.5.0-ko.N-<커밋>-aarch64-unsigned.apk`)를 만듭니다. CI 러너는 서명 키를 갖지 않습니다. 그 아티팩트를 m5m1 에 받아 `res/android-sign-release.sh <unsigned.apk> rustdesk-1.5.0-ko.N-aarch64.apk` 로 서명합니다. 키는 Bitwarden Secrets Manager `android-signing` 프로젝트에서 `bwsx` 로 이 스크립트에만 들어가고, 서명 인증서 SHA-256 이 기존 APK 와 같지 않으면 실패합니다(`43:7D:FD:91:…:AD:7D`). 결과 `.apk` 옆에 `.sha256` 을 씁니다. 도구는 m5m1 의 `~/work/sdk`(build-tools 34.0.0, JDK 17)입니다.
-5. GitHub 릴리스 `1.5.0-ko.N` 에 네 플랫폼 파일과 GUJO Rustdesk 맥 zip, 각 `.sha256` 을 올립니다.
-6. gitlab1 은 host-infra 의 `versions.rustdesk`(`1.5.0+koN`), sha256, 주소를 바꾸는 MR 로 올립니다.
+4. 안드로이드: gitlab `ranode/apps/upstream-mono` 에 `rustdesk/` subtree 를 새 머리로 맞추는 MR 을 내면 CI 가 서명 없는 APK(`apk/rustdesk-1.5.5-ko.N-<커밋>-aarch64-unsigned.apk`)를 만듭니다. CI 러너는 서명 키를 갖지 않습니다. 그 아티팩트를 m5m1 에 받아 `res/android-sign-release.sh <unsigned.apk> rustdesk-1.5.5-ko.N-aarch64.apk` 로 서명합니다. 키는 Bitwarden Secrets Manager `android-signing` 프로젝트에서 `bwsx` 로 이 스크립트에만 들어가고, 서명 인증서 SHA-256 이 기존 APK 와 같지 않으면 실패합니다(`43:7D:FD:91:…:AD:7D`). 결과 `.apk` 옆에 `.sha256` 을 씁니다. 도구는 m5m1 의 `~/work/sdk`(build-tools 34.0.0, JDK 17)입니다.
+5. GitHub 릴리스 `1.5.5-ko.N` 에 네 플랫폼 파일과 GUJO Rustdesk 맥 zip, 각 `.sha256` 을 올립니다.
+6. gitlab1 은 host-infra 의 `versions.rustdesk`(`1.5.5+koN`), sha256, 주소를 바꾸는 MR 로 올립니다.
 
 ## 라이선스
 
-ko.29부터 접속받는 앱이 소스 주소를 연결 정보에 실어 보냅니다. 같은 기능이 있는 조종 앱은 접속 직후 해당 버전의 소스 알림을 보여 줍니다. 일반 RustDesk 조종 앱에는 대화형 접속 성공 시 세션 채팅으로 자동 소스 안내가 한 번 표시됩니다. 포트 포워딩에는 채팅 없이 연결 정보만 보냅니다. 윈도우 설치 프로그램에서도 GNU AGPL-3.0을 확인할 수 있습니다. 각 릴리스의 소스 링크는 빌드에 사용한 태그를 가리킵니다. `git clone --recursive --branch 1.5.0-ko.N https://github.com/dalsoop/rustdesk-korean.git`에서 `N`을 실제 릴리스 번호로 바꾸면 `libs/hbb_common`까지 받습니다. 빌드 방법은 [운영 문서](docs/operations.md)를 참조하세요.
+ko.29부터 접속받는 앱이 소스 주소를 연결 정보에 실어 보냅니다. 같은 기능이 있는 조종 앱은 접속 직후 해당 버전의 소스 알림을 보여 줍니다. 일반 RustDesk 조종 앱에는 대화형 접속 성공 시 세션 채팅으로 자동 소스 안내가 한 번 표시됩니다. 포트 포워딩에는 채팅 없이 연결 정보만 보냅니다. 윈도우 설치 프로그램에서도 GNU AGPL-3.0을 확인할 수 있습니다. 각 릴리스의 소스 링크는 빌드에 사용한 태그를 가리킵니다. `git clone --recursive --branch 1.5.5-ko.N https://github.com/dalsoop/rustdesk-korean.git`에서 `N`을 실제 릴리스 번호로 바꾸면 `libs/hbb_common`까지 받습니다. 빌드 방법은 [운영 문서](docs/operations.md)를 참조하세요.

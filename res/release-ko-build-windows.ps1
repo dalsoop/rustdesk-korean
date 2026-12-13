@@ -1,8 +1,8 @@
 # Korean fork: Windows x64 build of one commit on the Windows build VM `win-build` (res/release-ko.py step
 # "windows"; docs/operations.md "Release ko.N"). It builds what the fork's former GitHub workflow
 # (.github/workflows/build-desktop-ko.yml, job build-for-windows-flutter) built, unsigned:
-#   <Work>\runs\<commit>\out\rustdesk-1.5.0-x86_64.exe   (portable self-extracting installer)
-#   <Work>\runs\<commit>\out\rustdesk-1.5.0-x86_64.msi
+#   <Work>\runs\<commit>\out\rustdesk-1.5.5-x86_64.exe   (portable self-extracting installer)
+#   <Work>\runs\<commit>\out\rustdesk-1.5.5-x86_64.msi
 #   <Work>\runs\<commit>\out\build-info.json             (commit, MSI ProductVersion, rustdesk.exe FileVersion,
 #                                                         sha256 of the five bridge inputs it used)
 #
@@ -169,7 +169,7 @@ $LlvmSha256 = '22e2f2c38be4c44db7a1e9da5e67de2a453c5b4be9cf91e139592a63877ac0a2'
 $VcpkgCommit = '9e593bb18ea69cc5095e012465dcd675a822ed0d'
 $NugetVersion = '6.14.0'
 $TopMostCommit = 'ecd8d6a139eee76845ea66423fb739af450fda90'
-$Version = '1.5.0'
+$Version = '1.5.5'
 
 $Tools = Join-Path $Work 'tools'
 $Src = Join-Path $Work 'src'
@@ -371,7 +371,7 @@ Exec python @('.\generate.py', '-f', '..\..\rustdesk\', '-o', '.', '-e', '..\..\
 Pop-Location
 Copy-Item 'target\release\rustdesk-portable-packer.exe' (Join-Path $Out "rustdesk-$Version-x86_64.exe") -Force
 
-# MSI (version 1.5.0.<pubspec build number>, the exe's file version).
+# MSI (version 1.5.5.<pubspec build number>, the exe's file version).
 Push-Location 'res\msi'
 $build = (Select-String -Path '..\..\flutter\pubspec.yaml' -Pattern '^version:\s*[\d.]+\+(\d+)').Matches[0].Groups[1].Value
 Exec python @('preprocess.py', '--arp', '-d', '..\..\rustdesk', '--revision-version', $build)

@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 """Korean fork: release driver. Turns a commit on the default branch into the GitHub release
-`1.5.0-ko.N` on the release Mac (m5m1), every step resumable.
+`1.5.5-ko.N` on the release Mac (m5m1), every step resumable.
 
     res/release-ko.py [--dry-run | --draft-only] [--work DIR] [--wait-seconds S] <commit>
 
@@ -11,7 +11,7 @@ mirror has delivered it, and writes to GitHub only Release objects and their fil
 (`--verify-tag`: a release call never creates a tag).
 
 <commit> must be a state `feat/sync-upstream-1.5.0` itself had (the result of a merged change, see
-`branch_state`); N comes from its `version: 1.5.0+68NN` line in flutter/pubspec.yaml. Steps
+`branch_state`); N comes from its `version: 1.5.5+73NN` line in flutter/pubspec.yaml. Steps
 (docs/operations.md "Release ko.N"), each skipped when its result is already there and checks out:
 
   1. Android: ranode/apps/upstream-mono's `rustdesk/` subtree moved to <commit> by an MR put in its
@@ -36,7 +36,7 @@ mirror has delivered it, and writes to GitHub only Release objects and their fil
      each file on both ends) and a `.sha256` written next to it.
   6. Release notes: res/release-notes/<tag>.md at <commit> when present (first line `# <title>`),
      else the changes merged since the previous release; version and file sections are added.
-  7. The tag `1.5.0-ko.N` created on <commit> in the canonical repository (never moved once it
+  7. The tag `1.5.5-ko.N` created on <commit> in the canonical repository (never moved once it
      exists) and awaited on the GitHub mirror; then a draft release on that tag, the 12 files
      uploaded, GitHub's sha256 of each compared with ours.
   8. Checks before Latest: the files above, LaunchServices holds no signing stage copy, and the
@@ -130,9 +130,9 @@ def mac_apps(n):
     public_name = public_name_for(n)
     return [
         # (built bundle, name inside the zip, bundle id, zip name pattern)
-        ("RustDesk.app", "RustDesk.app", "com.carriez.rustdesk", "rustdesk-1.5.0-ko.{n}-macos-aarch64.zip"),
+        ("RustDesk.app", "RustDesk.app", "com.carriez.rustdesk", "rustdesk-1.5.5-ko.{n}-macos-aarch64.zip"),
         ("RustDeskPublic.app", public_name + ".app", "net.ranode.rustdesk-public",
-         "rustdesk-public-1.5.0-ko.{n}-macos-aarch64.zip"),
+         "rustdesk-public-1.5.5-ko.{n}-macos-aarch64.zip"),
     ]
 
 
@@ -380,10 +380,10 @@ class Release:
     def asset_names(self):
         n = self.n
         files = [z.format(n=n) for _, _, _, z in mac_apps(self.n)] + [
-            "rustdesk-1.5.0-ko.%d-aarch64.apk" % n,
-            "rustdesk-1.5.0-ko.%d-x86_64.exe" % n,
-            "rustdesk-1.5.0-ko.%d-x86_64.msi" % n,
-            "rustdesk-1.5.0-ko.%d-x86_64.deb" % n,
+            "rustdesk-1.5.5-ko.%d-aarch64.apk" % n,
+            "rustdesk-1.5.5-ko.%d-x86_64.exe" % n,
+            "rustdesk-1.5.5-ko.%d-x86_64.msi" % n,
+            "rustdesk-1.5.5-ko.%d-x86_64.deb" % n,
         ]
         return files
 
@@ -413,14 +413,14 @@ class Release:
                           % (self.short, BRANCH))
         log("%s is a branch state of %s: %s" % (self.short, BRANCH, why))
         pubspec = git(self.repo, "show", self.sha + ":flutter/pubspec.yaml")
-        m = re.search(r"^version:\s*1\.5\.0\+(\d+)\s*$", pubspec, re.M)
+        m = re.search(r"^version:\s*1\.5\.5\+(\d+)\s*$", pubspec, re.M)
         if not m:
-            raise Refused("no `version: 1.5.0+68NN` line in flutter/pubspec.yaml at %s" % self.short)
+            raise Refused("no `version: 1.5.5+73NN` line in flutter/pubspec.yaml at %s" % self.short)
         self.build_number = int(m.group(1))
-        self.n = self.build_number - 6800
+        self.n = self.build_number - 7300
         if not 1 <= self.n <= 99:
-            raise Refused("build number %d is not 68NN" % self.build_number)
-        self.tag = "1.5.0-ko.%d" % self.n
+            raise Refused("build number %d is not 73NN" % self.build_number)
+        self.tag = "1.5.5-ko.%d" % self.n
         self.release_tag = self.tag
         self.dir = os.path.join(self.work, self.tag)
         self.assets = os.path.join(self.dir, "assets")
@@ -439,7 +439,7 @@ class Release:
         with open(marker, "w") as f:
             f.write(self.sha + "\n")
         self.result.update({"tag": self.tag, "release_tag": self.release_tag, "commit": self.sha})
-        log("%s = %s (version 1.5.0+%d)" % (self.tag, self.sha, self.build_number))
+        log("%s = %s (version 1.5.5+%d)" % (self.tag, self.sha, self.build_number))
         self.port_owner_at_start = self.port_owner()
         log("TCP 21118 listener at start: %s" % (self.port_owner_at_start or "none"))
         self.remove_stale_key_folders()
@@ -502,7 +502,7 @@ class Release:
 
     def linux(self):
         self.step("linux")
-        name = "rustdesk-1.5.0-ko.%d-x86_64.deb" % self.n
+        name = "rustdesk-1.5.5-ko.%d-x86_64.deb" % self.n
         deb = os.path.join(self.assets, name)
         bridge = os.path.join(self.dir, "bridge")
         # Written last, after the deb and the bridge are in place: names the job and the sha256 of every file taken.
@@ -536,8 +536,8 @@ class Release:
         run(["/usr/bin/ditto", "-x", "-k", os.path.join(d, "artifacts.zip"), x])
         debs = sorted(f for f in os.listdir(os.path.join(x, "deb")) if f.endswith(".deb")) \
             if os.path.isdir(os.path.join(x, "deb")) else []
-        if debs != ["rustdesk-1.5.0-x86_64.deb"]:
-            raise Failed("job %s artifact: expected deb/rustdesk-1.5.0-x86_64.deb, found %s" % (job["id"], debs))
+        if debs != ["rustdesk-1.5.5-x86_64.deb"]:
+            raise Failed("job %s artifact: expected deb/rustdesk-1.5.5-x86_64.deb, found %s" % (job["id"], debs))
         if not self.bridge_ready(os.path.join(x, "bridge")):
             raise Failed("job %s artifact has no complete bridge/ (%s)" % (job["id"], ", ".join(BRIDGE_FILES)))
         tmp = bridge + ".tmp"
@@ -571,15 +571,15 @@ class Release:
         return json.loads(lines[-1])
 
     def win_names(self):
-        return {"exe": ("rustdesk-1.5.0-x86_64.exe", "rustdesk-1.5.0-ko.%d-x86_64.exe" % self.n),
-                "msi": ("rustdesk-1.5.0-x86_64.msi", "rustdesk-1.5.0-ko.%d-x86_64.msi" % self.n)}
+        return {"exe": ("rustdesk-1.5.5-x86_64.exe", "rustdesk-1.5.5-ko.%d-x86_64.exe" % self.n),
+                "msi": ("rustdesk-1.5.5-x86_64.msi", "rustdesk-1.5.5-ko.%d-x86_64.msi" % self.n)}
 
     def win_info_problem(self, info):
         """Why win-build's build-info.json does not belong to this release, or None."""
         if info.get("commit") != self.sha:
             return "built from %s, not %s" % (info.get("commit"), self.short)
-        if info.get("msi_product_version") != "1.5.0.%d" % self.build_number:
-            return "MSI ProductVersion %s, expected 1.5.0.%d" % (info.get("msi_product_version"), self.build_number)
+        if info.get("msi_product_version") != "1.5.5.%d" % self.build_number:
+            return "MSI ProductVersion %s, expected 1.5.5.%d" % (info.get("msi_product_version"), self.build_number)
         used = info.get("bridge_sha256")
         # A build that does not say which bridge it used (an older build script) is built again.
         if not isinstance(used, dict) or not all(isinstance(used.get(f), str) and re.fullmatch(r"[0-9a-f]{64}",
@@ -807,7 +807,7 @@ class Release:
 
     def android(self):
         self.step("android")
-        apk_name = "rustdesk-1.5.0-ko.%d-aarch64.apk" % self.n
+        apk_name = "rustdesk-1.5.5-ko.%d-aarch64.apk" % self.n
         apk = os.path.join(self.assets, apk_name)
         if os.path.isfile(apk):
             try:
@@ -832,7 +832,7 @@ class Release:
         os.makedirs(os.path.join(d, "x"))
         gl_api("%s/jobs/%d/artifacts" % (proj(UM_PROJECT), job["id"]), out_file=os.path.join(d, "artifacts.zip"))
         run(["/usr/bin/ditto", "-x", "-k", os.path.join(d, "artifacts.zip"), os.path.join(d, "x")])
-        pat = re.compile(r"^rustdesk-1\.5\.0-ko\.%d-[0-9a-f]+-aarch64-unsigned\.apk$" % self.n)
+        pat = re.compile(r"^rustdesk-1\.5\.5-ko\.%d-[0-9a-f]+-aarch64-unsigned\.apk$" % self.n)
         found = [f for f in os.listdir(os.path.join(d, "x", "apk")) if pat.match(f)]
         if len(found) != 1:
             raise Failed("job %s artifact: expected one ko.%d unsigned APK, found %s" % (job["id"], self.n, found))
@@ -1017,7 +1017,7 @@ class Release:
         # Qualified references: a bare #N or !N in upstream-mono would link to its own issues and merge requests.
         prs = [((REPO if ref.startswith("#") else FORK_PROJECT) + ref, t) for ref, t in self.merged_prs(split)]
         title = "feat(rustdesk): sync fork %s (%s)" % (self.tag, self.short)
-        msg = ("%s\n\nSync the rustdesk/ subtree to dalsoop/rustdesk-korean %s (%s, version 1.5.0+%d) for the %s "
+        msg = ("%s\n\nSync the rustdesk/ subtree to dalsoop/rustdesk-korean %s (%s, version 1.5.5+%d) for the %s "
                "release.\n%s\n\nMade by res/release-ko.py of the fork on m5m1 (automatic release).\n"
                % (title, self.short, BRANCH, self.build_number, self.tag, "".join("\n- %s %s" % p for p in prs)))
         run(["git", "-C", self.um, "subtree", "merge", "-q", "--prefix=rustdesk", "--squash", self.sha, "-m", msg],
@@ -1029,7 +1029,7 @@ class Release:
             f.write("%s %d\n" % (git(self.um, "rev-parse", "HEAD"), time.time()))
         desc = (
             "## What\n\nSync the `rustdesk/` subtree to the public fork `dalsoop/rustdesk-korean` default branch "
-            "(`%s`) at %s, the %s release commit (`1.5.0+%d`).\n%s\n\n"
+            "(`%s`) at %s, the %s release commit (`1.5.5+%d`).\n%s\n\n"
             "## Comparison (docs/operations.md \"원본 갱신\")\n\n"
             "- `rustdesk/` = fork %s tree via `git subtree merge --squash` (only `.gitmodules` and the "
             "`libs/hbb_common` folder differ, as before)\n- `rustdesk/libs/hbb_common`: unchanged from main\n\n"
@@ -1096,7 +1096,7 @@ class Release:
         badging = run([BUILD_TOOLS + "/aapt2", "dump", "badging", apk]).stdout
         m = re.search(r"^package: name='([^']*)' versionCode='(\d+)' versionName='([^']*)'", badging, re.M)
         want_code = str(self.build_number + 2000)
-        want_name = "1.5.0-ko.%d" % self.n
+        want_name = "1.5.5-ko.%d" % self.n
         if not m or m.group(2) != want_code or m.group(3) != want_name:
             raise Failed("APK is %s, expected versionCode %s versionName %s"
                          % (m.groups() if m else "unreadable", want_code, want_name))
@@ -1193,8 +1193,8 @@ class Release:
                 info = os.path.join(a, "Contents", "Info.plist")
                 got = [run(["/usr/libexec/PlistBuddy", "-c", "Print :" + k, info]).stdout.strip()
                        for k in ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion")]
-                if got != [bid, "1.5.0", str(self.build_number)]:
-                    raise Failed("%s: %s, expected %s 1.5.0 %d" % (zname, got, bid, self.build_number))
+                if got != [bid, "1.5.5", str(self.build_number)]:
+                    raise Failed("%s: %s, expected %s 1.5.5 %d" % (zname, got, bid, self.build_number))
                 if self.n >= 29 and bid == "net.ranode.rustdesk-public":
                     for key in ("CFBundleName", "CFBundleDisplayName"):
                         value = run(["/usr/libexec/PlistBuddy", "-c", "Print :" + key, info]).stdout.strip()
@@ -1221,7 +1221,7 @@ class Release:
     # ---------- 5. checks and sha256 ----------
 
     def verify_deb(self):
-        name = "rustdesk-1.5.0-ko.%d-x86_64.deb" % self.n
+        name = "rustdesk-1.5.5-ko.%d-x86_64.deb" % self.n
         d = os.path.join(self.dir, "verify-deb")
         shutil.rmtree(d, ignore_errors=True)
         os.makedirs(d)
@@ -1233,7 +1233,7 @@ class Release:
             run(["tar", "-xf", os.path.join(d, ctl[0]), "-C", d, "./control"])
             with open(os.path.join(d, "control"), errors="replace") as f:
                 m = re.search(r"^Version: (.+)$", f.read(), re.M)
-            want = "1.5.0+ko%d" % self.n
+            want = "1.5.5+ko%d" % self.n
             if not m or m.group(1).strip() != want:
                 raise Failed("%s package version %s, expected %s" % (name, m.group(1) if m else "?", want))
             self.checks[name] = "package version " + want
@@ -1283,7 +1283,7 @@ class Release:
         rels = gh_api("repos/%s/releases?per_page=100" % REPO) or []
         prev = None
         for r in rels:
-            m = re.match(r"^1\.5\.0-ko\.(\d+)$", r.get("tag_name", ""))
+            m = re.match(r"^1\.5\.[05]-ko\.(\d+)$", r.get("tag_name", ""))
             if m and not r["draft"] and int(m.group(1)) < n and (prev is None or int(m.group(1)) > prev[0]):
                 prev = (int(m.group(1)), r["tag_name"], r["target_commitish"])
         p = run(["git", "-C", self.repo, "show", "%s:res/release-notes/%s.md" % (self.sha, tag)], check=False)
@@ -1315,17 +1315,17 @@ class Release:
         if changes:
             body += [changes, ""]
         body += [
-            "Version numbers: Linux `1.5.0+ko%d`, Windows `1.5.0.%d`, Android `1.5.0-ko.%d` (versionCode %d), "
+            "Version numbers: Linux `1.5.5+ko%d`, Windows `1.5.5.%d`, Android `1.5.5-ko.%d` (versionCode %d), "
             "macOS build `%d`." % (n, self.build_number, n, self.build_number + 2000, self.build_number),
             "",
             "Files",
-            "- `rustdesk-1.5.0-ko.%d-macos-aarch64.zip`: main app (\"RustDesk (for korean)\"), Developer ID signed "
+            "- `rustdesk-1.5.5-ko.%d-macos-aarch64.zip`: main app (\"RustDesk (for korean)\"), Developer ID signed "
             "and notarized (`com.carriez.rustdesk`)" % n,
-            "- `rustdesk-public-1.5.0-ko.%d-macos-aarch64.zip`: %s, Developer ID signed and "
+            "- `rustdesk-public-1.5.5-ko.%d-macos-aarch64.zip`: %s, Developer ID signed and "
             "notarized (`net.ranode.rustdesk-public`)" % (n, public_name_for(n)),
-            "- `rustdesk-1.5.0-ko.%d-x86_64.exe` / `.msi`: Windows x64, unsigned build" % n,
-            "- `rustdesk-1.5.0-ko.%d-x86_64.deb`: Linux x64" % n,
-            "- `rustdesk-1.5.0-ko.%d-aarch64.apk`: Android arm64, signed with the same key as earlier releases "
+            "- `rustdesk-1.5.5-ko.%d-x86_64.exe` / `.msi`: Windows x64, unsigned build" % n,
+            "- `rustdesk-1.5.5-ko.%d-x86_64.deb`: Linux x64" % n,
+            "- `rustdesk-1.5.5-ko.%d-aarch64.apk`: Android arm64, signed with the same key as earlier releases "
             "(certificate SHA-256 `43:7D:FD:91…53:9E:AD:7D`)" % n,
             "- A `.sha256` next to each file",
         ]
@@ -1512,7 +1512,7 @@ class Release:
             rel = gh_api("repos/%s/releases/tags/%s" % (REPO, self.release_tag), check=False) or {}
             ref = gh_api("repos/%s/git/ref/tags/%s" % (REPO, self.release_tag), check=False) or {}
             problems = []
-            m = re.match(r"^1\.5\.0-ko\.(\d+)$", latest.get("tag_name") or "")
+            m = re.match(r"^1\.5\.5-ko\.(\d+)$", latest.get("tag_name") or "")
             newer = bool(m) and int(m.group(1)) > self.n  # a later release took Latest: fine for an old one
             if latest.get("tag_name") != self.release_tag and not newer:
                 problems.append("latest is %s" % latest.get("tag_name"))

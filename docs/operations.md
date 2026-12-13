@@ -114,13 +114,13 @@ m5m1 (`launchctl list` has no such label; a deleted plist alone does not unload 
 is active, create its stop file before a hand run, as "By hand" says. What follows describes how the retired
 watch worked; the driver steps, checks, notes and work folder still apply to a hand run.
 
-To release ko.N, merge the PR that sets `version: 1.5.0+68NN` in `flutter/pubspec.yaml` (with the
-KOREAN.md notes and, optionally, `res/release-notes/1.5.0-ko.N.md`) into `feat/sync-upstream-1.5.0`.
+To release ko.N, merge the PR that sets `version: 1.5.5+73NN` in `flutter/pubspec.yaml` (with the
+KOREAN.md notes and, optionally, `res/release-notes/1.5.5-ko.N.md`) into `feat/sync-upstream-1.5.0`.
 With the watch, nothing else was needed:
 
 - **Trigger**: the m5m1 LaunchAgent `net.ranode.dotfiles.rustdesk-release-watch` (machine-setup
   repo, README "RustDesk fork release watch") reads the branch head every 15 minutes (anonymous
-  `git ls-remote` and the raw `pubspec.yaml`). When GitHub has no published release `1.5.0-ko.N`,
+  `git ls-remote` and the raw `pubspec.yaml`). When GitHub has no published release `1.5.5-ko.N`,
   it runs `res/release-ko.py <head>` from a checkout of that head. No workflow of this public
   repository runs on m5m1 (no self-hosted runner): only code merged to the default branch is run.
 - **Driver** `res/release-ko.py` does the steps of "By hand" below, each resumable (a step whose
@@ -140,16 +140,16 @@ With the watch, nothing else was needed:
   merged and the bridge job, starts the Windows build (the longest part, about 13 minutes), builds
   and signs macOS while it runs, collects the APK and the deb (a Windows build that already ended is collected,
   or fails the run, first), then waits for the Windows files.
-- **Checks before Latest** (all automatic): macOS zips hold exactly `RustDesk.app` / `GUJO Rustdesk.app` with the bundle id, `1.5.0` and build `68NN`, `codesign --verify --deep
+- **Checks before Latest** (all automatic): macOS zips hold exactly `RustDesk.app` / `GUJO Rustdesk.app` with the bundle id, `1.5.5` and build `73NN`, `codesign --verify --deep
   --strict`, team `V2Z46YY386`, `spctl` "Notarized Developer ID", stapled; the APK has versionName
-  `1.5.0-ko.N`, versionCode `68NN+2000`, the pinned certificate and v1–v3 signatures; the deb's
-  package version is `1.5.0+koN`; LaunchServices lists no build or signing copy of either bundle id;
+  `1.5.5-ko.N`, versionCode `73NN+2000`, the pinned certificate and v1–v3 signatures; the deb's
+  package version is `1.5.5+koN`; LaunchServices lists no build or signing copy of either bundle id;
   the process listening on TCP 21118 (the Mac's receiving RustDesk) is the same as at the start.
   The UI check of the new ranode is **skipped** on m5m1: its installed ranode receives remote
   sessions, and a second ranode would share its IPC socket (`/tmp/RustDeskPublic-<uid>/`), ID
   and settings, while the main-app bundle would register the same ID; so the live checks happen
   after the machine-setup repo installs the release (operations of that repo).
-- **Notes**: `res/release-notes/1.5.0-ko.N.md` at the release commit when present (first line
+- **Notes**: `res/release-notes/1.5.5-ko.N.md` at the release commit when present (first line
   `# <short title>`, the rest is "what changed"); otherwise the titles of the PRs merged since the
   previous release. The version numbers and the file list are always added.
 - **Waiting and failures**: a run waits for the upstream-mono merge queue, each CI job and the
@@ -160,7 +160,7 @@ With the watch, nothing else was needed:
   thread `1795280360.472489`.
 - **Work folder** `~/work/rdk-release` (external drive): `repo/` (fork clone), `build/` (build
   checkout, `target/` kept between releases), `upstream-mono/`, `tools/` (the trigger's checkout),
-  `1.5.0-ko.N/` (`assets/`, `logs/run-*.log`, `notes.md`, `result.json`), `last-result.json`.
+  `1.5.5-ko.N/` (`assets/`, `logs/run-*.log`, `notes.md`, `result.json`), `last-result.json`.
 - **Stop it**: `touch ~/.config/rustdesk-release-watch/off` on m5m1 (remove the file to resume).
 
 ### By hand
@@ -178,7 +178,7 @@ stopped. A run that ends with 1 is run again after its cause is fixed:
 ```
 
 Tags and the mirror: the fork is developed in its canonical repository and GitHub is a mirror of it. The
-driver creates the tag `1.5.0-ko.N` on `<commit>` in the canonical repository (a plain push of one new
+driver creates the tag `1.5.5-ko.N` on `<commit>` in the canonical repository (a plain push of one new
 ref; an existing tag is never moved), waits until the mirror has delivered the tag to GitHub on the same
 commit (at most `RDK_MIRROR_WAIT_SECONDS`, default 900, then exit 1 with what to check), and only then
 creates the draft with `gh release create --verify-tag`; the draft is edited and published with
@@ -193,46 +193,46 @@ later run for the same ko.N on another commit is refused, so a different commit 
 `--dry-run` also runs for a release that exists and compares its files with the published ones.
 Before a hand run on a ko.N the watch has not released yet, create the stop file above: otherwise the
 watch publishes a `--draft-only` draft at its next tick, and a run on another commit of the same ko.N
-moves the watch's release folder aside (kept as `1.5.0-ko.N.<commit>-<time>`). The driver accepts
+moves the watch's release folder aside (kept as `1.5.5-ko.N.<commit>-<time>`). The driver accepts
 only a state the branch itself had (the result of a merged change), never a commit from inside one: up
 to the first commit made in the canonical repository that is a first-parent commit (the merge commit of
 a pull request); after it, the head of a merged merge request as the canonical repository records it
 (merge requests are merged fast-forward there, so the first-parent line alone no longer tells).
-Exit 0 done, 1 failed (see `~/work/rdk-release/1.5.0-ko.N/logs/`), 2 refused, 75 waiting.
+Exit 0 done, 1 failed (see `~/work/rdk-release/1.5.5-ko.N/logs/`), 2 refused, 75 waiting.
 While the retired watch is still installed, `launchctl kickstart gui/$(id -u)/net.ranode.dotfiles.rustdesk-release-watch`
 runs one tick of it now.
 
 The steps it automates:
 
-1. Merge the PR that sets `version: 1.5.0+68NN` in `flutter/pubspec.yaml` (and the KOREAN.md notes)
+1. Merge the PR that sets `version: 1.5.5+73NN` in `flutter/pubspec.yaml` (and the KOREAN.md notes)
    into `feat/sync-upstream-1.5.0`.
 2. Build both macOS apps from that commit on the build Mac; move them to the signing Mac.
 3. On the signing Mac:
    ```sh
-   res/osx-sign-notarize.sh <…/RustDesk.app> RustDesk.app rustdesk-1.5.0-ko.N-macos-aarch64.zip
+   res/osx-sign-notarize.sh <…/RustDesk.app> RustDesk.app rustdesk-1.5.5-ko.N-macos-aarch64.zip
    res/osx-sign-notarize.sh <…/RustDeskPublic.app> "GUJO Rustdesk.app" \
-       rustdesk-public-1.5.0-ko.N-macos-aarch64.zip
+       rustdesk-public-1.5.5-ko.N-macos-aarch64.zip
    ```
    Each run fails unless `spctl` reports "Notarized Developer ID", and writes `<zip>.sha256`.
    `PRINCIPAL_SECRETS_ROOT` (default `~/.environment-secret-broker/principal-secrets-mono`) and
    `SOPS_AGE_KEY_FILE` point at the SOPS repo and its age key.
 4. Android: the unsigned arm64 APK comes from the GitLab mirror `ranode/apps/upstream-mono`
    (an MR moving its `rustdesk/` subtree to the release commit), then on the signing Mac:
-   `res/android-sign-release.sh <unsigned.apk> rustdesk-1.5.0-ko.N-aarch64.apk` (checks the pinned
+   `res/android-sign-release.sh <unsigned.apk> rustdesk-1.5.5-ko.N-aarch64.apk` (checks the pinned
    certificate, writes `.sha256`).
 5. Linux: the deb from the `rustdesk:linux-x64` job of the same upstream-mono main pipeline (its
    artifact also carries the bridge output, the same files as the `rustdesk:bridge` job's
    artifact). Windows: on `win-build`, `res/release-ko-build-windows.ps1 -Action
    start -Commit <commit>` after copying the script to `C:\build\rdk\runs\<commit>\build.ps1` and
    the bridge files to its `bridge\` (`-Action status` reports the result). Rename the files to the
-   published names `rustdesk-1.5.0-ko.N-x86_64.exe`, `…-x86_64.msi`, `…-x86_64.deb` (the builds
-   name them `rustdesk-1.5.0-x86_64.*`; the Windows updater needs the exact names), write a
-   `.sha256` for each, then create GitHub release `1.5.0-ko.N` on that commit with the macOS zips,
+   published names `rustdesk-1.5.5-ko.N-x86_64.exe`, `…-x86_64.msi`, `…-x86_64.deb` (the builds
+   name them `rustdesk-1.5.5-x86_64.*`; the Windows updater needs the exact names), write a
+   `.sha256` for each, then create GitHub release `1.5.5-ko.N` on that commit with the macOS zips,
    Windows/Linux files, APK, and every `.sha256`; title in Korean naming what changed. The driver
    creates it as a draft and marks it Latest after the checks above (every release is meant to reach
    the update check; to hold one back, stop the watch before merging the version PR).
 6. Roll out: the owner's Macs pin version + sha256 per app in their machine-setup repo; the office
-   Linux server pins `versions.rustdesk` (`1.5.0+koN`), sha256 and URL in its infrastructure repo.
+   Linux server pins `versions.rustdesk` (`1.5.5+koN`), sha256 and URL in its infrastructure repo.
 
 ## Internal builds (from ko.24)
 
@@ -330,7 +330,7 @@ the agent before moving the app and regenerate it from the new executable path b
 it again (see “Server agent” above). Renaming the bundle does not update its absolute path.
 
 ```sh
-ditto -x -k rustdesk-public-1.5.0-ko.N-macos-aarch64.zip /tmp/r && \
+ditto -x -k rustdesk-public-1.5.5-ko.N-macos-aarch64.zip /tmp/r && \
   ditto "/tmp/r/GUJO Rustdesk.app" "/Applications/GUJO Rustdesk.app"
 ```
 

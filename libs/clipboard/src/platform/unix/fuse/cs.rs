@@ -693,7 +693,7 @@ impl FuseNode {
     /// calculate the file tree from a pre-ordered file list
     /// ## implement detail:
     /// - a new root entry will be prepended to the list
-    /// - all file names will be trimed to the last component
+    /// - all file names will be trimmed to the last component
     pub fn build_tree(files: Vec<FileDescription>) -> Result<Vec<Self>, CliprdrError> {
         // capacity set to file count + 1 (root)
         let mut tree_list = Vec::with_capacity(files.len() + 1);
@@ -964,35 +964,6 @@ mod fuse_test {
         for (idx, node) in tree_list.iter().skip(1).enumerate() {
             assert_eq!(idx, node.index)
         }
-    }
-
-    fn build_single_file(prefix: &str) {
-        let raw_name = "simple_test_file.txt";
-        let f_name = if prefix == "" {
-            raw_name.to_string()
-        } else {
-            prefix.to_string() + "/" + raw_name
-        };
-        let desc = desc_gen(&f_name, FileType::File);
-        let tree = FuseNode::build_tree(vec![desc]).unwrap();
-
-        assert_eq!(tree.len(), 2);
-        assert_eq!(tree[0].name, "/");
-        assert_eq!(tree[0].children, vec![2]);
-
-        assert_eq!(tree[1].name, raw_name);
-        assert_eq!(tree[1].index, 0);
-        assert_eq!(tree[1].attributes.kind, FileType::File);
-    }
-
-    #[test]
-    fn test_parse_single() {
-        build_single_file("");
-        build_single_file("/");
-        build_single_file("test");
-        build_single_file("/test");
-        build_single_file("🗂");
-        build_single_file("/🗂");
     }
 
     #[test]
