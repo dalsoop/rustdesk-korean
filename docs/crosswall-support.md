@@ -19,13 +19,27 @@ denies until every part of "Enforcement prerequisites" exists.
    relay other than the configured one, or an unsecured stream, is refused. Rendezvous signalling
    is not authenticated by the pinned key (UDP messages are unsigned, and the deployed server does
    not offer the signed TCP exchange), so a forged request can at most raise a prompt, as anyone
-   reaching the relay can. Requiring the signed exchange waits for a server that offers it. The relay carries the connection; its address, the reported peer
-   name and ID do not identify a staff member, and anyone who reaches the relay can raise a prompt.
-   The prompt therefore labels the requester's ID as unverified and tells the user to accept only
-   a request they asked for while on the phone with support. Confirm the request with support
-   through a known contact before accepting. A one-time pairing code (section 3) replaces this
-   reliance on the user before any wider rollout.
-2. A person at the active desktop must click **Accept** for this request. The server process
+   reaching the relay can. Requiring the signed exchange waits for a server that offers it. The
+   relay carries the connection; its address, the reported peer name and ID do not identify a
+   staff member. So no request is offered at all until a person at the PC asks for support (the
+   one-time pairing code below); without that, every login is refused at once, with no prompt and
+   no window.
+2. **One-time pairing code.** The person presses **Request support** in the Crosswall Support
+   window, or something running as that user starts `crosswall-support --request-support` (the
+   documented local trigger, for example a staff desk app; it takes no argument, prints no code and
+   exits 1 when refused). This works only from the active, unlocked, local desktop of the server's
+   user and opens one waiting request for 60 s on the monotonic clock. A random 6-digit code from
+   the OS CSPRNG is shown only in that desktop's window, never on disk, in logs, argv, the
+   environment or `/run`; the window gets it from the user's server over its IPC, which answers
+   only that uid running this binary. The person reads the code to the operator, who connects with
+   a stock RustDesk client to the support ID and types the code into its password box (with or
+   without the space or a hyphen). The client sends only `sha256(sha256(code + salt) + challenge)`
+   for that connection's challenge; the server compares it in constant time. A wrong code is
+   answered after 2 s with the stock "Wrong Password"; the third voids the request and closes the
+   connection. The request is also void when the code matched (used), on Cancel, Decline, a closed
+   connection, timeout, a locked or switched desktop or a restart; it never carries over. Only a
+   matching code makes the Accept prompt appear.
+3. A person at the active desktop must also click **Accept** for this request. The server process
    admits one connection at a time, including the pending prompt, and only while the seat's active
    logind session is the server user's own, local (`Remote=no`), unlocked (`LockedHint=no`), a
    `user` class Wayland or X11 session. The greeter, a locked screen and a remote session never
@@ -38,7 +52,7 @@ denies until every part of "Enforcement prerequisites" exists.
    service, server, manager and their helpers run only inside the system service's cgroup, so a
    terminal or `ssh -X` login cannot start a server whose prompt nobody sees. A pending request
    holds the single slot for at most 60 s. Reconnecting needs another decision.
-3. The manager window stays visible (no hidden manager, no minimise, always on top; on GNOME
+4. The manager window stays visible (no hidden manager, no minimise, always on top; on GNOME
    Wayland it runs through XWayland, whose keep-above the compositor honours) with a
    **Disconnect** action throughout support. **Disconnect** closes the connection at once.
    Locking the screen or switching user is noticed by a separate 500 ms check (a logind query of
@@ -48,13 +62,13 @@ denies until every part of "Enforcement prerequisites" exists.
    from the manager are ignored. A process of the desktop user can still act on the manager (for
    example synthetic X input); that user is out of scope, and the pairing code is the answer to
    remote spoofing, not to local compromise.
-4. Only a remote-desktop login for this device's ID is accepted: file transfer, port forwarding,
+5. Only a remote-desktop login for this device's ID is accepted: file transfer, port forwarding,
    camera, terminal, switch sides, clipboard, audio, printer, recording, remote restart, block
    input, privacy mode and remote configuration are off and cannot be turned on. The permanent
    password is disabled and cannot be set. The command line runs only `--service`, `--server`
    (optionally with `--logind-session=`), `--cm`, `--wayland-display-probe` and
    `--check-hwcodec-config` (each only under the system service), and `--tray`, `--get-id`,
-   `--version`, `--build-date` or no argument; anything else exits 2. The package conflicts with
+   `--version`, `--build-date`, `--request-support` or no argument; anything else exits 2. The package conflicts with
    the other packages of this fork (`rustdesk`).
 
 The attended path does not depend on a central authorization server or on the device agent. It does
@@ -109,9 +123,8 @@ indicator or **Disconnect**; if the desktop cannot show them, the session is ref
   device, verified operator, mode (attended or ticket), allowed actions, structured reason. Never
   codes, raw tickets, keys, screen contents, keystrokes, clipboard data or patient details. A
   session starts only after the server has accepted its `start` record.
-- **Pairing (optional later).** A local user may instead request a short random code for one
-  operator; it is bound to one device and one pending request, limited in attempts, redeemed once,
-  and still needs the local click. It is neither a password nor a ticket.
+- **Pairing (implemented, section 1).** The one-time code is local to the device and still needs
+  the local click; it is neither a reusable password nor a ticket.
 
 ## 4. Who verifies what
 

@@ -985,7 +985,22 @@ async fn handle(data: Data, stream: &mut Connection) {
         Data::Config((name, value)) => match value {
             None => {
                 let value;
-                if name == "id" {
+                // Korean fork: Crosswall's local support request (src/crosswall_pairing.rs).
+                #[cfg(target_os = "linux")]
+                let crosswall_pairing =
+                    crate::crosswall::enabled() && name.starts_with("crosswall-pairing-");
+                #[cfg(not(target_os = "linux"))]
+                let crosswall_pairing = false;
+                if crosswall_pairing {
+                    #[cfg(target_os = "linux")]
+                    {
+                        value = crosswall_pairing_answer(&name, stream).await;
+                    }
+                    #[cfg(not(target_os = "linux"))]
+                    {
+                        value = None;
+                    }
+                } else if name == "id" {
                     value = Some(Config::get_id());
                 } else if name == "temporary-password" {
                     value = Some(password::temporary_password());
@@ -1501,6 +1516,20 @@ where
         bail!("portable service ipc handshake failed")
     }
     Ok(())
+}
+
+// Korean fork: the code goes only to this user's own Crosswall binary (the GUI or
+// `--request-support`), never to root, another uid or another program.
+#[cfg(target_os = "linux")]
+async fn crosswall_pairing_answer(name: &str, stream: &Connection) -> Option<String> {
+    let uid = unsafe { hbb_common::libc::geteuid() };
+    if stream.peer_uid() != Some(uid)
+        || ipc_auth::ensure_peer_executable_matches_current_by_pid_opt(stream.peer_pid(), "").is_err()
+    {
+        log::warn!("Rejected a Crosswall support request from another program or user");
+        return None;
+    }
+    crate::crosswall::pairing::ipc(name).await
 }
 
 // Korean fork: see the Crosswall hook in `connect`. A manager that another uid placed first, or

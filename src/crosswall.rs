@@ -72,6 +72,7 @@ fn allowed_args(args: &[String]) -> bool {
                 | "--build-date"
                 | "--check-hwcodec-config"
                 | "--wayland-display-probe"
+                | "--request-support"
         ),
         [flag, session] => flag == "--server" && session.starts_with("--logind-session="),
         _ => false,
@@ -248,7 +249,15 @@ pub fn init() {
         ]
         .map(|(k, v)| (k.into(), v.into())),
     );
+    // The documented local trigger (docs/crosswall-support.md): no secret on the command line,
+    // and the code appears only on this desktop.
+    if args.first().map(String::as_str) == Some("--request-support") {
+        std::process::exit(pairing::request_from_cli());
+    }
 }
+
+#[path = "crosswall_pairing.rs"]
+pub mod pairing;
 
 fn valid_id(id: &str) -> bool {
     (6..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit())
@@ -378,6 +387,11 @@ impl Attended {
         None
     }
 
+    /// The active local desktop session of this process's user, if one is eligible now.
+    pub async fn active_session() -> Option<String> {
+        Self::active().await
+    }
+
     pub async fn present(&self) -> bool {
         Self::active().await.as_ref() == Some(&self.session)
     }
@@ -433,6 +447,8 @@ mod tests {
             assert_eq!(options[k], "N");
         }
         assert!(allowed_args(&["--get-id".into()]));
+        assert!(allowed_args(&["--request-support".into()]));
+        assert!(!service_only(&["--request-support".into()]));
         for flag in [
             "--password",
             "--config",

@@ -2793,6 +2793,11 @@ pub fn main_get_common(key: String) -> String {
     if key == "fork-license" {
         return include_str!("../LICENCE").to_owned();
     }
+    // Korean fork: Crosswall's local support request, forwarded to the user's server.
+    #[cfg(target_os = "linux")]
+    if crate::crosswall::enabled() && key.starts_with("crosswall-pairing-") {
+        return crate::crosswall::pairing::gui(&key);
+    }
     if key == "fork-source" {
         return crate::fork_update::source_url(crate::VERSION, crate::fork_update::current_ko_release());
     }

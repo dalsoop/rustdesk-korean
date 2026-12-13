@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
@@ -13,7 +15,7 @@ import 'server_page.dart' show checkClickTime;
 
 // The manager has its own visible-only startup, outside the hide_cm lifecycle.
 Future<void> showCrosswallWindow({required bool manager}) async {
-  final size = manager ? const Size(400, 400) : const Size(440, 350);
+  final size = manager ? const Size(400, 400) : const Size(440, 440);
   await windowManager.setPreventClose(manager);
   await windowManager.waitUntilReadyToShow(WindowOptions(
     title: kCrosswallDisplayName,
@@ -102,10 +104,10 @@ class CrosswallHome extends StatelessWidget {
                       onPressed: () => Clipboard.setData(ClipboardData(text: trimID(id))),
                     ),
                 ]),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 Text(translate(status)),
-                const SizedBox(height: 6),
-                Text(translate('Accept sessions via click')),
+                const SizedBox(height: 12),
+                const CrosswallRequestPanel(),
               ]);
             },
           ),
@@ -118,6 +120,54 @@ class CrosswallHome extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Polls the user's server for the local support request; the code itself stays in memory.
+class CrosswallRequestPanel extends StatefulWidget {
+  const CrosswallRequestPanel({super.key});
+
+  @override
+  State<CrosswallRequestPanel> createState() => _CrosswallRequestPanelState();
+}
+
+class _CrosswallRequestPanelState extends State<CrosswallRequestPanel> {
+  var request = const CrosswallRequest.idle();
+  var refused = false;
+  Timer? timer;
+
+  Future<void> poll() async {
+    final state = await bind.mainGetCommon(key: 'crosswall-pairing-state');
+    if (mounted) setState(() => request = CrosswallRequest.parse(state));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    poll();
+    timer = Timer.periodic(const Duration(milliseconds: 500), (_) => poll());
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CrosswallRequestView(
+        translate: translate,
+        request: request,
+        refused: refused,
+        onRequest: () async {
+          final answer = await bind.mainGetCommon(key: 'crosswall-pairing-start');
+          if (mounted) setState(() => refused = answer != 'ok');
+          await poll();
+        },
+        onCancel: () async {
+          await bind.mainGetCommon(key: 'crosswall-pairing-cancel');
+          await poll();
+        },
+      );
 }
 
 class CrosswallManager extends StatefulWidget {

@@ -959,5 +959,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("crosswall_notice", "Crosswall Support는 관리되는 리눅스 PC에서 사용자가 수락한 원격 지원만 하도록 2026-12-13에 수정한 RustDesk 기반 빌드입니다. RustDesk 프로젝트가 제작하거나 보증한 제품이 아닙니다. GNU AGPL-3.0으로 배포하며 보증은 제공하지 않습니다."),
         ("crosswall_requester_id", "요청자 ID(확인되지 않음)"),
         ("crosswall_prompt_warning", "직접 지원을 요청했고 지금 Crosswall 지원 담당자와 통화 중일 때만 수락하세요. Crosswall이 먼저 전화해 수락을 요청하는 일은 없습니다."),
+        ("crosswall_request_support", "원격 지원 요청"),
+        ("crosswall_request_hint", "Crosswall 지원 담당자가 전화로 요청하면 이 버튼을 누르고 화면의 코드를 불러 주세요."),
+        ("crosswall_request_refused", "이 PC의 잠금 해제된 화면에서만, 한 번에 하나씩 지원을 요청할 수 있습니다."),
+        ("crosswall_code_label", "지원 코드"),
+        ("crosswall_code_left", "남은 시간"),
+        ("crosswall_code_used", "코드가 입력되었습니다. 기다리던 요청일 때만 요청 창에서 수락하세요."),
+        ("crosswall_code_verified", "상대방이 지원 코드를 입력했습니다."),
     ].iter().cloned().collect();
 }

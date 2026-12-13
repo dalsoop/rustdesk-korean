@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common/crosswall.dart';
 
 /// The local consent prompt and the in-session stop control share the same space.
 class CrosswallSession extends StatelessWidget {
@@ -44,6 +45,8 @@ class CrosswallSession extends StatelessWidget {
                 : 'android_new_connection_tip'), textAlign: TextAlign.center),
         if (!active) ...[
           const SizedBox(height: 8),
+          Text(translate('crosswall_code_verified'), textAlign: TextAlign.center),
+          const SizedBox(height: 4),
           Text(translate('crosswall_prompt_warning'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: red, fontWeight: FontWeight.w600)),
@@ -70,5 +73,55 @@ class CrosswallSession extends StatelessWidget {
           ]),
       ]),
     );
+  }
+}
+
+/// The local "request support" panel: the button, or the code with its time left and Cancel.
+class CrosswallRequestView extends StatelessWidget {
+  const CrosswallRequestView({
+    super.key,
+    required this.translate,
+    required this.request,
+    required this.refused,
+    required this.onRequest,
+    required this.onCancel,
+  });
+
+  final String Function(String) translate;
+  final CrosswallRequest request;
+  final bool refused;
+  final VoidCallback onRequest;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    if (request.paired) {
+      return Text(translate('crosswall_code_used'), textAlign: TextAlign.center);
+    }
+    if (request.waiting) {
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(translate('crosswall_code_label')),
+        // Shown, never selectable or copied: it is read out by phone.
+        Text(request.display,
+            key: const ValueKey('crosswall-code'),
+            style: Theme.of(context)
+                .textTheme
+                .displaySmall
+                ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 4)),
+        Text('${translate('crosswall_code_left')}: ${request.secondsLeft} s'),
+        const SizedBox(height: 6),
+        OutlinedButton(onPressed: onCancel, child: Text(translate('Cancel'))),
+      ]);
+    }
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      ElevatedButton.icon(
+        onPressed: onRequest,
+        icon: const Icon(Icons.support_agent),
+        label: Text(translate('crosswall_request_support')),
+      ),
+      const SizedBox(height: 6),
+      Text(translate(refused ? 'crosswall_request_refused' : 'crosswall_request_hint'),
+          textAlign: TextAlign.center),
+    ]);
   }
 }

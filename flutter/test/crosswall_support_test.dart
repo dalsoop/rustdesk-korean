@@ -77,4 +77,58 @@ void main() {
     await tester.tap(find.text('Disconnect'));
     expect(ended, 1);
   });
+
+  test('the request state parses strictly', () {
+    final waiting = CrosswallRequest.parse('waiting 482917 42');
+    expect(waiting.waiting, isTrue);
+    expect(waiting.display, '482 917');
+    expect(waiting.secondsLeft, 42);
+    expect(CrosswallRequest.parse('paired').paired, isTrue);
+    for (final bad in ['', 'idle', 'waiting 48291 42', 'waiting 482917', 'waiting abcdef 3',
+        'waiting 482917 0', 'waiting 482917 -1']) {
+      final r = CrosswallRequest.parse(bad);
+      expect(r.waiting || r.paired, isFalse, reason: bad);
+    }
+  });
+
+  Widget request(CrosswallRequest r, {bool refused = false, VoidCallback? onRequest,
+          VoidCallback? onCancel}) =>
+      MaterialApp(
+        home: Scaffold(
+          body: CrosswallRequestView(
+            translate: (s) => s,
+            request: r,
+            refused: refused,
+            onRequest: onRequest ?? () {},
+            onCancel: onCancel ?? () {},
+          ),
+        ),
+      );
+
+  testWidgets('idle offers only the request button', (tester) async {
+    var asked = 0;
+    await tester.pumpWidget(request(const CrosswallRequest.idle(), onRequest: () => asked++));
+    expect(find.byKey(const ValueKey('crosswall-code')), findsNothing);
+    await tester.tap(find.text('crosswall_request_support'));
+    expect(asked, 1);
+    await tester.pumpWidget(request(const CrosswallRequest.idle(), refused: true));
+    expect(find.text('crosswall_request_refused'), findsOneWidget);
+  });
+
+  testWidgets('a waiting request shows the code, the time left and Cancel', (tester) async {
+    var cancelled = 0;
+    await tester.pumpWidget(
+        request(CrosswallRequest.parse('waiting 482917 42'), onCancel: () => cancelled++));
+    expect(find.text('482 917'), findsOneWidget);
+    expect(find.byType(SelectableText), findsNothing);
+    expect(find.text('crosswall_code_left: 42 s'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    expect(cancelled, 1);
+  });
+
+  testWidgets('a used code is never shown again', (tester) async {
+    await tester.pumpWidget(request(CrosswallRequest.parse('paired')));
+    expect(find.byKey(const ValueKey('crosswall-code')), findsNothing);
+    expect(find.text('crosswall_code_used'), findsOneWidget);
+  });
 }

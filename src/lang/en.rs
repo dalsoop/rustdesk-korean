@@ -339,5 +339,12 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("crosswall_notice", "Crosswall Support is a modified build of RustDesk, changed on 2026-12-13 for attended remote support on managed Linux desktops. Not made or endorsed by the RustDesk project. Distributed under GNU AGPL-3.0 without warranty."),
         ("crosswall_requester_id", "Requester ID (unverified)"),
         ("crosswall_prompt_warning", "Accept only if you asked for help and Crosswall support is on the phone with you now. Crosswall never calls first to ask you to accept."),
+        ("crosswall_request_support", "Request support"),
+        ("crosswall_request_hint", "When Crosswall support asks you on the phone, press this and read them the code."),
+        ("crosswall_request_refused", "Support can be requested only from this PC's own unlocked desktop, one request at a time."),
+        ("crosswall_code_label", "Support code"),
+        ("crosswall_code_left", "Time left"),
+        ("crosswall_code_used", "Code entered. Accept the request in its window only if you expect it."),
+        ("crosswall_code_verified", "The requester entered your support code."),
     ].iter().cloned().collect();
 }

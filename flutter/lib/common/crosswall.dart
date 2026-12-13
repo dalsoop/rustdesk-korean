@@ -23,3 +23,32 @@ String? sourceNoticeName(String text) {
 /// must never inherit a click meant for the first.
 bool crosswallCanAccept({required bool remoteDesktop, required int pending}) =>
     remoteDesktop && pending == 1;
+
+/// The local support request as the core reports it ("idle", "paired", "waiting <code> <secs>").
+class CrosswallRequest {
+  final String? code;
+  final int secondsLeft;
+  final bool paired;
+  const CrosswallRequest.idle()
+      : code = null,
+        secondsLeft = 0,
+        paired = false;
+  const CrosswallRequest._(this.code, this.secondsLeft, this.paired);
+
+  bool get waiting => code != null;
+
+  static CrosswallRequest parse(String state) {
+    final parts = state.trim().split(' ');
+    if (parts.first == 'paired') return const CrosswallRequest._(null, 0, true);
+    if (parts.length == 3 &&
+        parts[0] == 'waiting' &&
+        RegExp(r'^\d{6}$').hasMatch(parts[1])) {
+      final secs = int.tryParse(parts[2]);
+      if (secs != null && secs > 0) return CrosswallRequest._(parts[1], secs, false);
+    }
+    return const CrosswallRequest.idle();
+  }
+
+  /// How the code is read out: "482 917".
+  String get display => code == null ? '' : '${code!.substring(0, 3)} ${code!.substring(3)}';
+}

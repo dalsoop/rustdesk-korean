@@ -1,5 +1,8 @@
 #[cfg(target_os = "windows")]
 use super::login_failure_check::try_acquire_os_credential_login_gate;
+// Korean fork: Crosswall Support's paired login (src/crosswall_pairing.rs).
+#[path = "crosswall_login.rs"]
+mod crosswall_login;
 use super::login_failure_check::{
     evaluate_os_credential_policy, record_os_credential_failure, FailureScope,
 };
@@ -601,6 +604,8 @@ impl Connection<'_> {
             let Some(guard) = crate::crosswall::Attended::reserve().await else { return (None, None); };
             Some(guard)
         } else { None };
+        // The pairing request this connection answers ends with it, used or not.
+        let _pairing = attended.as_ref().map(|_| crate::crosswall::pairing::Claim(id));
         // Its own timer: a stalled send in the loop below must not delay the end of support.
         let (attended_watchdog, mut attended_lost) = match &attended {
             Some(guard) => { let (dog, lost) = guard.watch(); (Some(dog), Some(lost)) }
@@ -829,7 +834,8 @@ impl Connection<'_> {
                     match data {
                         ipc::Data::Authorize => {
                             if let Some(guard) = &attended {
-                                if conn.tx_to_cm.is_closed() || !guard.present().await { break; }
+                                if conn.tx_to_cm.is_closed() || !guard.present().await
+                                    || !crate::crosswall::pairing::paired(conn.inner.id()) { break; }
                             }
                             conn.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::Click);
                             conn.trusted_device = None;
@@ -1975,7 +1981,8 @@ impl Connection<'_> {
     // Returns whether this connection should be kept alive.
     // `true` does not necessarily mean authorization succeeded (e.g. REQUIRE_2FA case).
     async fn send_logon_response_and_keep_alive(&mut self) -> bool {
-        if crate::crosswall::enabled() && self.conn_audit_primary_auth != ConnAuditPrimaryAuth::Click {
+        if crate::crosswall::enabled() && (self.conn_audit_primary_auth != ConnAuditPrimaryAuth::Click
+            || !crate::crosswall::pairing::paired(self.inner.id())) {
             return false;
         }
         if self.authorized {
@@ -3111,6 +3118,9 @@ impl Connection<'_> {
             self.reset_session_scope_for_login();
             if !self.check_id_whitelist().await {
                 return false;
+            }
+            if crate::crosswall::enabled() {
+                return self.crosswall_login(lr).await;
             }
             match lr.union {
                 Some(login_request::Union::FileTransfer(ft)) => {
