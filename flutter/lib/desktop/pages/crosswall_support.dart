@@ -150,8 +150,13 @@ class _CrosswallManagerState extends State<CrosswallManager> with WindowListener
     }
   }
 
+  // The parent mounts this as a const child, so it must listen to the server model itself:
+  // without this the manager keeps its first, empty frame and never offers Accept.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: server, builder: (context, _) => _body());
+
+  Widget _body() {
     final live = server.clients.where((c) => !c.disconnected);
     final active = live.where((c) => c.authorized).firstOrNull;
     final peer = active ?? live.firstOrNull;
