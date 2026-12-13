@@ -1,6 +1,7 @@
 #include <dlfcn.h>
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include "my_application.h"
@@ -76,6 +77,13 @@ int main(int argc, char** argv) {
       gIsConnectionManager = true;
     }
   }
+#ifdef CROSSWALL_SUPPORT
+  // Korean fork: GNOME's Wayland compositor ignores keep-above. Through XWayland the Crosswall
+  // manager stays above other windows, so its end control cannot be covered during support.
+  if (gIsConnectionManager && getenv("DISPLAY") != nullptr) {
+    setenv("GDK_BACKEND", "x11,wayland", 1);
+  }
+#endif
   g_autoptr(MyApplication) app = my_application_new();
   return g_application_run(G_APPLICATION(app), argc, argv);
 }
