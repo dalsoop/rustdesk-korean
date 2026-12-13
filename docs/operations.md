@@ -244,21 +244,42 @@ A flavor that ships only Linux (`FLAVORS` in `res/release-ko.py`; today `crosswa
 /usr/bin/python3 -I res/release-ko.py --linux-only crosswall --pipeline-id <ID> --deb-sha256 <HASH> <commit>
 ```
 
-Before the run, upstream-mono's `rustdesk/` is synced to `<commit>` and a main pipeline of that sync
-has run the flavor's job (`rustdesk:crosswall-linux-x64`). `<ID>` is that pipeline and `<HASH>` the
-SHA-256 in the job's `deb/crosswall-support-1.5.5-ko.N-x86_64.deb.sha256`, read when the pipeline
-is checked. The run:
+Before the run, upstream-mono's `rustdesk/` is synced to `<commit>` and the main pipeline of that
+merge has run the flavor's release job (`rustdesk:crosswall-release-linux-x64`). `<ID>` is that
+pipeline and `<HASH>` the SHA-256 in the job's `deb/crosswall-support-1.5.5-ko.N-x86_64.deb.sha256`,
+read when the pipeline is checked.
+
+Why that job: every pipeline on upstream-mono's runner, merge requests included, can write the
+runner's shared caches (toolchains, cargo registry and target dirs, vcpkg, the bridge and pub
+caches), so a deb built from them could carry what a merge request planted. The release job and its
+two feeder jobs (`rustdesk:crosswall-release-deps`, `rustdesk:crosswall-release-bridge`) run only in
+push pipelines of the protected main and read none of those caches: a fresh clone, then rustup,
+cargo, Flutter (its SHA-256 checked against the pinned value and Flutter's `releases_linux.json`),
+pub, vcpkg at its pinned commit without binary caching, libdrmtap from its pinned source and the
+bridge, all made in the pipeline. `RUSTDESK_FLAVOR`, `CROSSWALL_RD_HOST` and `CROSSWALL_RD_SHA256`
+are defined once, in `.crosswall-build-inputs` of upstream-mono's `.gitlab-ci.yml` (moving the
+rendezvous server is that one edit); the jobs fail unless their variables equal those lines as the
+commit's file holds them (a pipeline variable can override job variables, not the file), and unless the fork tag `1.5.5-ko.N` of the build number is absent or
+on the fork commit being built (one build per version: apt never replaces an installed package
+with another build of the same version). The cached `rustdesk:crosswall-linux-x64` still runs in
+merge request pipelines as a check; its deb is never released. The run:
 
 - applies the same commit and version rules as a full release: `<commit>` is a state of
   `feat/sync-upstream-1.5.0` itself (a merged change), N comes from its `flutter/pubspec.yaml`;
-- checks that the pipeline ran on a first-parent commit of upstream-mono main whose `rustdesk/`
-  equals `<commit>`'s tree, whose newest `rustdesk/` squash is split at `<commit>` and whose
-  `rustdesk/libs/hbb_common` squash is split at `<commit>`'s `libs/hbb_common` with the same tree,
-  and that it has exactly one successful job of that name;
+- checks that the pipeline is a push pipeline (not web, API, trigger or schedule, whose variables
+  could change the build inputs) of upstream-mono's main, that main is protected, that the pipeline
+  ran on a first-parent commit of main whose `rustdesk/` equals `<commit>`'s tree, whose newest
+  `rustdesk/` squash is split at `<commit>` and whose `rustdesk/libs/hbb_common` squash is split at
+  `<commit>`'s `libs/hbb_common` with the same tree, and that it has exactly one successful job of
+  that name;
+- reads the build inputs `CROSSWALL_RD_HOST` and `CROSSWALL_RD_SHA256` (one `NAME: value` line each)
+  from upstream-mono's `.gitlab-ci.yml` at that commit;
 - takes the job's artifact only if it holds exactly `deb/<package>-1.5.5-ko.N-x86_64.deb` and its
-  `.sha256`, that `.sha256` names `<HASH>`, the deb's SHA-256 equals `<HASH>`, and its control file
-  says `Package: crosswall-support`, `Version: 1.5.5+koN`, `Architecture: amd64` (only the control
-  file is read; nothing is unpacked or run);
+  `.sha256`, that `.sha256` names `<HASH>`, the deb's SHA-256 equals `<HASH>`, its control file
+  says `Package: crosswall-support`, `Version: 1.5.5+koN`, `Architecture: amd64`, and its
+  `usr/share/crosswall-support/lib/librustdesk.so` (one regular file) holds both values and not the
+  main app's `/usr/lib/rustdesk/libdrmtap.so.0`. Only the control file and that library are read,
+  in memory; nothing is unpacked to disk and no maintainer script runs;
 - writes the notes as a full release does (`notes.md` in `~/work/rdk-release/1.5.5-ko.N-crosswall/`,
   with the version and file sections of this package) and keeps them there: no GitHub release
   carries them and the tag stays a plain tag;

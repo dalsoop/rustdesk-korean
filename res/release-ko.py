@@ -6,8 +6,9 @@
     res/release-ko.py --linux-only FLAVOR --pipeline-id ID --deb-sha256 HASH [--dry-run] [--work DIR] <commit>
 
 The second form is the release of a flavor that ships Linux only (FLAVORS; today `crosswall`): the same
-commit and version rules, the deb of that flavor's job on the given upstream-mono main pipeline taken only
-when its SHA-256 equals the pinned one, the notes, and the same tag (`ensure_tag`). It has no macOS,
+commit and version rules, the deb of that flavor's cache-free release job on the given upstream-mono push
+pipeline of the protected main taken only when its SHA-256 equals the pinned one and its library holds the
+job's build inputs (host, key pin), the notes, and the same tag (`ensure_tag`). It has no macOS,
 Android or Windows stage and signs nothing; it creates no GitHub release and uploads no file (the package
 is private), so only the tag reaches the mirror. A flavor that ships macOS or Android is refused (exit 2).
 
@@ -83,14 +84,17 @@ import argparse
 import datetime
 import fcntl
 import hashlib
+import io
 import json
 import os
+import posixpath
 import re
 import shlex
 import shutil
 import signal
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import urllib.parse
@@ -129,10 +133,18 @@ TEAM_ID = "V2Z46YY386"
 APK_CERT = "437dfd913ff79a4acb264665f9f03e8d36c978d228f9e7275b0e0eb4539ead7d"
 # What each flavor ships. A flavor that ships Linux alone names its upstream-mono CI job and its Debian package and
 # may use --linux-only; macOS and Android need the signing stages of the full release, so such a flavor never may.
+# The job is the one that builds without the runner's shared caches, in push pipelines of the protected main only
+# (merge request pipelines write those caches); the cached build of the same package is for checking and never taken.
+# "lib" is the library read from the deb; it must hold the value of each "pins" build input and none of "absent". The
+# values are not kept here: they are read from the one `NAME: value` line of each in upstream-mono's .gitlab-ci.yml at
+# the pipeline's commit (where the release job also checks them), so moving the server is one edit there.
 FLAVORS = {
     "main": {"platforms": ("macos", "windows", "linux", "android")},
     "public": {"platforms": ("macos",)},
-    "crosswall": {"platforms": ("linux",), "job": "rustdesk:crosswall-linux-x64", "package": "crosswall-support"},
+    "crosswall": {"platforms": ("linux",), "job": "rustdesk:crosswall-release-linux-x64",
+                  "package": "crosswall-support", "lib": "usr/share/crosswall-support/lib/librustdesk.so",
+                  "pins": ("CROSSWALL_RD_HOST", "CROSSWALL_RD_SHA256"),
+                  "absent": ("/usr/lib/rustdesk/libdrmtap.so.0",)},
 }
 
 
@@ -145,8 +157,8 @@ def linux_only_refusal(flavor):
     if signed:
         return ("flavor %s ships %s, which the full release signs: release it with the full driver, not --linux-only"
                 % (flavor, " and ".join(signed)))
-    if f["platforms"] != ("linux",) or not f.get("job") or not f.get("package"):
-        return "flavor %s has no Linux-only release (job and package)" % flavor
+    if f["platforms"] != ("linux",) or not f.get("job") or not f.get("package") or not f.get("lib"):
+        return "flavor %s has no Linux-only release (job, package and library)" % flavor
     return None
 
 
@@ -351,7 +363,7 @@ def gl_api(path, method="GET", out_file=None, fields=None):
 # The GitLab fields the driver reads (pipelines, jobs, merge requests).
 GL_FIELDS = ("id", "iid", "sha", "name", "status", "artifacts", "artifacts_expire_at", "source_branch", "labels",
              "draft", "work_in_progress", "web_url", "description", "state", "target_branch", "merge_commit_sha",
-             "squash_commit_sha", "title", "ref", "tag")
+             "squash_commit_sha", "title", "ref", "tag", "source", "protected")
 
 
 def gitlab_manager(args, cwd):
@@ -596,20 +608,38 @@ class Release:
 
     def linux_only_job(self):
         """The flavor's job on the given upstream-mono main pipeline, after checking that the pipeline built this
-        commit: a first-parent commit of main whose rustdesk/ is the commit's tree and whose two subtree squashes
-        are split at this commit and at its libs/hbb_common."""
+        commit: a push pipeline of the protected main on a first-parent commit whose rustdesk/ is the commit's tree
+        and whose two subtree squashes are split at this commit and at its libs/hbb_common. Reads the flavor's pins
+        from that commit's .gitlab-ci.yml."""
         self.step("linux-only-pipeline")
         pid = self.args.pipeline_id
-        name = FLAVORS[self.args.linux_only]["job"]
+        flavor = FLAVORS[self.args.linux_only]
+        name = flavor["job"]
         path = "%s/pipelines/%d" % (proj(UM_PROJECT), pid)
         pipe = gl_api(path)
         if not isinstance(pipe, dict) or pipe.get("id") != pid or pipe.get("ref") != "main" or pipe.get("tag"):
             raise Failed("upstream-mono pipeline %d is not a pipeline of the branch main" % pid)
+        # A merge to main starts a push pipeline. A web, API, trigger or schedule pipeline can carry variables that
+        # override the job's build inputs, so its package is never released.
+        if pipe.get("source") != "push":
+            raise Failed("upstream-mono pipeline %d was started by %r, not by a push to main"
+                         % (pid, pipe.get("source")))
+        branch = gl_api("%s/repository/branches/main" % proj(UM_PROJECT))
+        if not isinstance(branch, dict) or branch.get("protected") is not True:
+            raise Failed("upstream-mono's main is not a protected branch")
         rev = pipe["sha"]
         self.um_checkout()
         if rev not in git(self.um, "rev-list", "--first-parent", "origin/main").split():
             raise Failed("upstream-mono pipeline %d ran on %s, not a first-parent commit of main" % (pid, rev[:8]))
         self.check_subtree(rev)
+        ci = git(self.um, "show", rev + ":.gitlab-ci.yml")
+        self.release_pins = {}
+        for key in flavor.get("pins", ()):
+            values = re.findall(r"^[ \t]*%s:[ \t]*(\S+)[ \t]*$" % re.escape(key), ci, re.M)
+            if len(values) != 1 or not re.fullmatch(r"[A-Za-z0-9._-]{8,}", values[0]):
+                raise Failed("upstream-mono %s .gitlab-ci.yml: expected one `%s:` line, found %s"
+                             % (rev[:8], key, values))
+            self.release_pins[key] = values[0]
         # check_subtree leaves out libs/hbb_common: upstream-mono vendors it as a squash of its own, whose tree must be
         # what the pipeline built.
         hbb = git(self.repo, "rev-parse", self.sha + ":libs/hbb_common")
@@ -668,15 +698,54 @@ class Release:
                 have = re.findall(r"^%s:[ \t]*(.*?)[ \t]*$" % key, text, re.M)
                 if have != [value]:
                     raise Failed("%s: %s is %s, expected %s" % (name, key, have or "missing", value))
+            lib_check = self.linux_only_lib(deb, name)
             with open(deb + ".sha256", "w") as f:
                 f.write("%s  %s\n" % (pin, name))
             for suffix in ("", ".sha256"):
                 os.replace(deb + suffix, os.path.join(self.assets, name + suffix))
-        self.checks[name] = "package %s %s amd64, SHA-256 %s as pinned" % (
-            FLAVORS[self.args.linux_only]["package"], "1.5.5+ko%d" % self.n, pin)
+        self.checks[name] = "package %s %s amd64, SHA-256 %s as pinned; %s" % (
+            FLAVORS[self.args.linux_only]["package"], "1.5.5+ko%d" % self.n, pin, lib_check)
         self.result["assets"] = {name: pin}
         log("  %s  %s" % (pin, name))
         return name
+
+    def linux_only_lib(self, deb, name):
+        """The flavor's library in the deb holds every release pin of the job and none of its "absent" strings. Only
+        that one file is read, from the data archive in memory; nothing is written, unpacked or run."""
+        flavor = FLAVORS[self.args.linux_only]
+        listing = subprocess.run(["/usr/bin/tar", "-tf", deb], capture_output=True, timeout=60)
+        members = [m.rstrip("/") for m in listing.stdout.decode("utf-8", "replace").splitlines()]
+        data = [m for m in members if re.fullmatch(r"data\.tar(\.(xz|gz|bz2))?", m)]
+        if listing.returncode or len(data) != 1 or len([m for m in members if m.startswith("data.tar")]) != 1:
+            raise Failed("%s: expected one data.tar.xz, .gz or .bz2 member, found %s" % (name, members))
+        ar = subprocess.run(["/usr/bin/tar", "-xOf", deb, data[0]], capture_output=True, timeout=300)
+        if ar.returncode:
+            raise Failed("%s: its %s cannot be read" % (name, data[0]))
+        lib = None
+        try:
+            with tarfile.open(fileobj=io.BytesIO(ar.stdout), mode="r:*") as t:
+                for m in t:
+                    if posixpath.normpath(m.name).lstrip("/") != flavor["lib"]:
+                        continue
+                    if lib is not None or not m.isfile():
+                        raise Failed("%s: %s is not one regular file" % (name, flavor["lib"]))
+                    lib = t.extractfile(m).read()
+        except (tarfile.TarError, EOFError, OSError) as e:
+            raise Failed("%s: unreadable %s (%s)" % (name, data[0], e))
+        if lib is None:
+            raise Failed("%s: no %s" % (name, flavor["lib"]))
+        pins = getattr(self, "release_pins", {})
+        for key in flavor.get("pins", ()):
+            value = pins.get(key)
+            if not value:
+                raise Failed("%s: the release pin %s was not read from the pipeline's commit" % (name, key))
+            if value.encode() not in lib:
+                raise Failed("%s: %s lacks the release pin %s=%s" % (name, flavor["lib"], key, value))
+        for bad in flavor.get("absent", ()):
+            if bad.encode() in lib:
+                raise Failed("%s: %s names %s" % (name, flavor["lib"], bad))
+        return "%s holds %s and not %s" % (flavor["lib"], ", ".join(flavor.get("pins", ())),
+                                           ", ".join(flavor.get("absent", ())))
 
     def linux_only_notes(self, name):
         """notes(), with its version and file sections replaced by this package's. The notes stay in the release
