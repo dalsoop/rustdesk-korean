@@ -117,11 +117,21 @@ pub async fn lost(lost: &mut Option<tokio::sync::oneshot::Receiver<()>>) {
 }
 
 /// Stops the presence check when the connection ends normally.
-pub struct Watchdog(tokio::task::JoinHandle<()>);
+pub struct Watchdog {
+    task: tokio::task::JoinHandle<()>,
+    closing: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Watchdog {
+    /// The connection loop took the loss and is closing; no fallback needed.
+    pub fn closing(&self) {
+        self.closing.store(true, std::sync::atomic::Ordering::Release);
+    }
+}
 
 impl Drop for Watchdog {
     fn drop(&mut self) {
-        self.0.abort();
+        self.task.abort();
     }
 }
 
@@ -373,11 +383,14 @@ impl Attended {
     }
 
     /// Checks presence every 500 ms on its own task. On loss it tells the connection to close; if
-    /// the connection has not ended a second later (a stalled send), it ends this server process,
-    /// which the service restarts without any grant.
+    /// the connection loop has not taken that a second later (stalled in a send), it ends this
+    /// server process at once, which the service restarts without any grant. `_exit`, not `exit`:
+    /// exit-time destructors in a busy multi-threaded process can abort.
     pub fn watch(&self) -> (Watchdog, tokio::sync::oneshot::Receiver<()>) {
         let session = self.session.clone();
         let (tx, rx) = tokio::sync::oneshot::channel();
+        let closing = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let taken = closing.clone();
         let task = tokio::spawn(async move {
             let mut tick = tokio::time::interval(Duration::from_millis(500));
             loop {
@@ -388,10 +401,12 @@ impl Attended {
             }
             let _ = tx.send(());
             tokio::time::sleep(Duration::from_secs(1)).await;
-            log::warn!("Attended support ended but the connection did not close; exiting");
-            std::process::exit(0);
+            if !taken.load(std::sync::atomic::Ordering::Acquire) {
+                log::warn!("Attended support ended but the connection loop is stalled; exiting");
+                unsafe { hbb_common::libc::_exit(0) };
+            }
         });
-        (Watchdog(task), rx)
+        (Watchdog { task, closing }, rx)
     }
 }
 

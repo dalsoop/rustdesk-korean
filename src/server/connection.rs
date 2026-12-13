@@ -602,7 +602,7 @@ impl Connection<'_> {
             Some(guard)
         } else { None };
         // Its own timer: a stalled send in the loop below must not delay the end of support.
-        let (_attended_watchdog, mut attended_lost) = match &attended {
+        let (attended_watchdog, mut attended_lost) = match &attended {
             Some(guard) => { let (dog, lost) = guard.watch(); (Some(dog), Some(lost)) }
             None => (None, None),
         };
@@ -821,6 +821,7 @@ impl Connection<'_> {
                     break;
                 }
                 _ = crate::crosswall::lost(&mut attended_lost) => {
+                    attended_watchdog.as_ref().map(|dog| dog.closing());
                     conn.on_close("Attended support ended", true).await;
                     break;
                 }
