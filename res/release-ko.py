@@ -3,6 +3,13 @@
 `1.5.5-ko.N` on the release Mac, every step resumable.
 
     res/release-ko.py [--dry-run | --draft-only] [--work DIR] [--wait-seconds S] <commit>
+    res/release-ko.py --linux-only FLAVOR --pipeline-id ID --deb-sha256 HASH [--dry-run] [--work DIR] <commit>
+
+The second form is the release of a flavor that ships Linux only (FLAVORS; today `crosswall`): the same
+commit and version rules, the deb of that flavor's job on the given upstream-mono main pipeline taken only
+when its SHA-256 equals the pinned one, the notes, and the same tag (`ensure_tag`). It has no macOS,
+Android or Windows stage and signs nothing; it creates no GitHub release and uploads no file (the package
+is private), so only the tag reaches the mirror. A flavor that ships macOS or Android is refused (exit 2).
 
 The fork is developed in its canonical repository; the GitHub repository is a mirror of it (its
 protected branches and all tags arrive from there, nobody pushes or merges on GitHub). This driver
@@ -68,8 +75,9 @@ Work folder (--work, $RDK_RELEASE_WORK, default ~/work/rdk-release): repo/ (fork
 (build checkout, its target/ kept between releases), upstream-mono/, <tag>/ (out, assets, logs,
 notes.md, result.json).
 
-Exit: 0 released / already released / draft or dry run done, 1 failed, 2 refused (usage, commit
-not on the branch, bad version), 75 waiting (run again later).
+Exit: 0 released / already released / draft or dry run done / Linux-only tag made, 1 failed, 2 refused
+(usage, commit not on the branch, bad version, a flavor that may not use --linux-only), 75 waiting (run
+again later).
 """
 import argparse
 import datetime
@@ -83,8 +91,10 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
+import zipfile
 
 # The public GitHub mirror: Release objects and their files are written here, nothing else. win-build clones it.
 REPO = "dalsoop/rustdesk-korean"
@@ -117,6 +127,27 @@ BRIDGE_FILES = ("bridge_generated.rs", "bridge_generated.io.rs", "generated_brid
 TEAM_ID = "V2Z46YY386"
 # The certificate every fork APK carries (res/android-sign-release.sh pins the same one).
 APK_CERT = "437dfd913ff79a4acb264665f9f03e8d36c978d228f9e7275b0e0eb4539ead7d"
+# What each flavor ships. A flavor that ships Linux alone names its upstream-mono CI job and its Debian package and
+# may use --linux-only; macOS and Android need the signing stages of the full release, so such a flavor never may.
+FLAVORS = {
+    "main": {"platforms": ("macos", "windows", "linux", "android")},
+    "public": {"platforms": ("macos",)},
+    "crosswall": {"platforms": ("linux",), "job": "rustdesk:crosswall-linux-x64", "package": "crosswall-support"},
+}
+
+
+def linux_only_refusal(flavor):
+    """Why `flavor` may not be released by the Linux-only path, or None."""
+    f = FLAVORS.get(flavor)
+    if not f:
+        return "unknown flavor %r (known: %s)" % (flavor, ", ".join(sorted(FLAVORS)))
+    signed = [p for p in f["platforms"] if p in ("macos", "android")]
+    if signed:
+        return ("flavor %s ships %s, which the full release signs: release it with the full driver, not --linux-only"
+                % (flavor, " and ".join(signed)))
+    if f["platforms"] != ("linux",) or not f.get("job") or not f.get("package"):
+        return "flavor %s has no Linux-only release (job and package)" % flavor
+    return None
 
 
 def public_name_for(n):
@@ -320,7 +351,7 @@ def gl_api(path, method="GET", out_file=None, fields=None):
 # The GitLab fields the driver reads (pipelines, jobs, merge requests).
 GL_FIELDS = ("id", "iid", "sha", "name", "status", "artifacts", "artifacts_expire_at", "source_branch", "labels",
              "draft", "work_in_progress", "web_url", "description", "state", "target_branch", "merge_commit_sha",
-             "squash_commit_sha", "title")
+             "squash_commit_sha", "title", "ref", "tag")
 
 
 def gitlab_manager(args, cwd):
@@ -422,7 +453,7 @@ class Release:
             raise Refused("build number %d is not 73NN" % self.build_number)
         self.tag = "1.5.5-ko.%d" % self.n
         self.release_tag = self.tag
-        self.dir = os.path.join(self.work, self.tag)
+        self.dir = os.path.join(self.work, self.tag + ("-" + self.args.linux_only if self.args.linux_only else ""))
         self.assets = os.path.join(self.dir, "assets")
         self.logs = os.path.join(self.dir, "logs")
         marker = os.path.join(self.dir, "commit")
@@ -440,6 +471,10 @@ class Release:
             f.write(self.sha + "\n")
         self.result.update({"tag": self.tag, "release_tag": self.release_tag, "commit": self.sha})
         log("%s = %s (version 1.5.5+%d)" % (self.tag, self.sha, self.build_number))
+        # The TCP 21118 owner is compared only before Latest, and the stale key folders are those of the signing
+        # scripts: the Linux-only path has neither.
+        if self.args.linux_only:
+            return
         self.port_owner_at_start = self.port_owner()
         log("TCP 21118 listener at start: %s" % (self.port_owner_at_start or "none"))
         self.remove_stale_key_folders()
@@ -556,6 +591,129 @@ class Release:
         self.result["linux_job"] = job["id"]
         self.build_hosts["linux"] = "gitlab1 CI, upstream-mono job %s" % job["id"]
         log("collected %s and the bridge from job %s" % (name, job["id"]))
+
+    # ---------- Linux-only flavors (--linux-only) ----------
+
+    def linux_only_job(self):
+        """The flavor's job on the given upstream-mono main pipeline, after checking that the pipeline built this
+        commit: a first-parent commit of main whose rustdesk/ is the commit's tree and whose two subtree squashes
+        are split at this commit and at its libs/hbb_common."""
+        self.step("linux-only-pipeline")
+        pid = self.args.pipeline_id
+        name = FLAVORS[self.args.linux_only]["job"]
+        path = "%s/pipelines/%d" % (proj(UM_PROJECT), pid)
+        pipe = gl_api(path)
+        if not isinstance(pipe, dict) or pipe.get("id") != pid or pipe.get("ref") != "main" or pipe.get("tag"):
+            raise Failed("upstream-mono pipeline %d is not a pipeline of the branch main" % pid)
+        rev = pipe["sha"]
+        self.um_checkout()
+        if rev not in git(self.um, "rev-list", "--first-parent", "origin/main").split():
+            raise Failed("upstream-mono pipeline %d ran on %s, not a first-parent commit of main" % (pid, rev[:8]))
+        self.check_subtree(rev)
+        # check_subtree leaves out libs/hbb_common: upstream-mono vendors it as a squash of its own, whose tree must be
+        # what the pipeline built.
+        hbb = git(self.repo, "rev-parse", self.sha + ":libs/hbb_common")
+        for prefix, split in (("rustdesk", self.sha), ("rustdesk/libs/hbb_common", hbb)):
+            out = git(self.um, "log", rev, "-1", "--grep", "^git-subtree-dir: %s$" % prefix, "--format=%T%n%B")
+            if "git-subtree-split: " + split not in out.splitlines():
+                raise Failed("upstream-mono pipeline %d: the newest %s/ squash is not split at %s"
+                             % (pid, prefix, split[:8]))
+            if prefix != "rustdesk" and git(self.um, "rev-parse", rev + ":" + prefix) != out.splitlines()[0]:
+                raise Failed("upstream-mono pipeline %d: %s/ differs from its squash" % (pid, prefix))
+        jobs, page = [], 1
+        while True:
+            got = gl_api("%s/jobs?per_page=100&page=%d" % (path, page)) or []
+            jobs += [j for j in got if j.get("name") == name]
+            if len(got) < 100:
+                break
+            page += 1
+        if len(jobs) != 1 or jobs[0].get("status") != "success" or jobs[0].get("ref") != "main" or jobs[0].get("tag"):
+            raise Failed("upstream-mono pipeline %d: expected one successful %s job, found %s"
+                         % (pid, name, ["%s %s" % (j.get("id"), j.get("status")) for j in jobs]))
+        job = jobs[0]["id"]
+        self.result.update({"pipeline_id": pid, "pipeline_commit": rev, "linux_job": job})
+        self.build_hosts["linux"] = "upstream-mono CI, pipeline %d job %d" % (pid, job)
+        log("upstream-mono pipeline %d (%s) built %s; %s is job %d" % (pid, rev[:8], self.short, name, job))
+        return job
+
+    def linux_only_deb(self, archive, job):
+        """Takes the deb from the job's artifact zip into assets/ when the zip holds exactly the deb and its .sha256,
+        both name the pinned SHA-256 and the control file is the flavor's package at this version. Returns its name."""
+        name = "%s-%s-x86_64.deb" % (FLAVORS[self.args.linux_only]["package"], self.tag)
+        member = "deb/" + name
+        pin = self.args.deb_sha256
+        with tempfile.TemporaryDirectory(dir=self.dir) as tmp:
+            deb = os.path.join(tmp, name)
+            with zipfile.ZipFile(archive) as z:
+                found = sorted(f.filename for f in z.infolist() if not f.is_dir())
+                if found != [member, member + ".sha256"]:
+                    raise Failed("job %d artifact: expected exactly %s and its .sha256, found %s" % (job, member, found))
+                line = z.read(member + ".sha256").decode("ascii", "replace")
+                if line not in ("%s  %s\n" % (pin, name), "%s  %s" % (pin, name)):
+                    raise Failed("job %d artifact: %s.sha256 does not name the pinned SHA-256 %s" % (job, name, pin))
+                with z.open(member) as src, open(deb, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+            got = sha256(deb)
+            if got != pin:
+                raise Failed("job %d artifact: %s has SHA-256 %s, not the pinned %s" % (job, name, got, pin))
+            # Only the control file is read: the package's files are never unpacked and its scripts never run.
+            ar = subprocess.run(["/usr/bin/tar", "-xOf", deb, "control.tar.*"], capture_output=True, timeout=60)
+            ctl = subprocess.run(["/usr/bin/tar", "-xOf", "-", "./control"], input=ar.stdout, capture_output=True,
+                                 timeout=60)
+            if ar.returncode or ctl.returncode:
+                raise Failed("%s: no readable ./control in its control archive" % name)
+            text = ctl.stdout.decode("utf-8", "replace")
+            for key, value in (("Package", FLAVORS[self.args.linux_only]["package"]),
+                               ("Version", "1.5.5+ko%d" % self.n), ("Architecture", "amd64")):
+                have = re.findall(r"^%s:[ \t]*(.*?)[ \t]*$" % key, text, re.M)
+                if have != [value]:
+                    raise Failed("%s: %s is %s, expected %s" % (name, key, have or "missing", value))
+            with open(deb + ".sha256", "w") as f:
+                f.write("%s  %s\n" % (pin, name))
+            for suffix in ("", ".sha256"):
+                os.replace(deb + suffix, os.path.join(self.assets, name + suffix))
+        self.checks[name] = "package %s %s amd64, SHA-256 %s as pinned" % (
+            FLAVORS[self.args.linux_only]["package"], "1.5.5+ko%d" % self.n, pin)
+        self.result["assets"] = {name: pin}
+        log("  %s  %s" % (pin, name))
+        return name
+
+    def linux_only_notes(self, name):
+        """notes(), with its version and file sections replaced by this package's. The notes stay in the release
+        folder: no GitHub release carries them, and the tag stays the plain tag ensure_tag() makes."""
+        self.notes()
+        with open(self.notes_file) as f:
+            head = f.read().split("\nVersion numbers: ")[0]
+        with open(self.notes_file, "w") as f:
+            f.write(head + "\nVersion: Linux `1.5.5+ko%d` (flavor %s).\n\nFiles\n- `%s`: Linux x64, private package "
+                    "(not attached to a GitHub release), SHA-256 `%s`\n"
+                    % (self.n, self.args.linux_only, name, self.args.deb_sha256))
+
+    def linux_only(self):
+        """The release of a flavor that ships Linux only: the checked package, the notes and the tag; no signing,
+        no GitHub release, no upload."""
+        job = self.linux_only_job()
+        self.step("linux-only-deb")
+        archive = os.path.join(self.dir, "artifacts.zip")
+        gl_api("%s/jobs/%d/artifacts" % (proj(UM_PROJECT), job), out_file=archive)
+        try:
+            name = self.linux_only_deb(archive, job)
+        finally:
+            os.remove(archive)
+        self.linux_only_notes(name)
+        if self.args.dry_run:
+            self.step("dry-run")
+            log("would create the tag %s on %s; no GitHub release, no upload" % (self.release_tag, self.short))
+            for k, v in self.checks.items():
+                log("  check %s: %s" % (k, v))
+            self.result["status"] = "dry-run"
+            return 0
+        self.ensure_tag()
+        self.head_moved()
+        for k, v in self.checks.items():
+            log("  check %s: %s" % (k, v))
+        self.result["status"] = "tagged"
+        return 0
 
     # ---------- 3. Windows on win-build ----------
 
@@ -1555,6 +1713,12 @@ class Release:
     # ---------- main ----------
 
     def go(self, commit):
+        if self.args.linux_only:
+            why = linux_only_refusal(self.args.linux_only)
+            if why:
+                raise Refused(why)
+            self.preflight(commit)
+            return self.linux_only()
         self.preflight(commit)
         rel = self.find_release(self.tag)
         if rel and not rel["draft"] and not self.args.dry_run:
@@ -1623,7 +1787,17 @@ def main():
     mode.add_argument("--draft-only", action="store_true")
     ap.add_argument("--work", default=os.environ.get("RDK_RELEASE_WORK", HOME + "/work/rdk-release"))
     ap.add_argument("--wait-seconds", type=int, default=10800)
+    ap.add_argument("--linux-only", metavar="FLAVOR", help="release a flavor that ships Linux only (no signing)")
+    ap.add_argument("--pipeline-id", type=int, help="--linux-only: the upstream-mono main pipeline that built it")
+    ap.add_argument("--deb-sha256", type=str.lower, help="--linux-only: the pinned SHA-256 of the deb")
     args = ap.parse_args()
+    if args.linux_only:
+        if args.draft_only:
+            ap.error("--linux-only makes no draft; use --dry-run or a full run")
+        if args.pipeline_id is None or not re.fullmatch(r"[0-9a-f]{64}", args.deb_sha256 or ""):
+            ap.error("--linux-only needs --pipeline-id and --deb-sha256 (64 hex digits)")
+    elif args.pipeline_id is not None or args.deb_sha256:
+        ap.error("--pipeline-id and --deb-sha256 belong to --linux-only")
 
     work = os.path.abspath(os.path.expanduser(args.work))
     os.makedirs(work, exist_ok=True)
@@ -1654,6 +1828,8 @@ def main():
         r.result["checks"] = r.checks
         r.result["finished"] = now().isoformat()
         r.result["mode"] = "dry-run" if args.dry_run else ("draft-only" if args.draft_only else "release")
+        if args.linux_only:
+            r.result["mode"] += " linux-only " + args.linux_only
         # result.json in the work folder (always) and in the tag folder (once known): the trigger reads the first.
         paths = [os.path.join(work, "last-result.json")]
         if getattr(r, "dir", None):

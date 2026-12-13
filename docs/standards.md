@@ -38,6 +38,8 @@ This file is written in English only.
 - One tag per release, `1.5.5-ko.N`, on the commit both macOS apps and all platforms are built from.
   The release driver creates it in the canonical repository and it reaches GitHub through the mirror;
   a GitHub Release is created only on a tag that is already there (`--verify-tag`).
+- A flavor that ships Linux only (Crosswall) is released under the same tag rule by the driver's
+  Linux-only path (`--linux-only`, docs/operations.md "Linux-only flavors"), which signs nothing.
 
 ## Fixed identities
 

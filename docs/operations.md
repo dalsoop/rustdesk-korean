@@ -234,6 +234,44 @@ The steps it automates:
 6. Roll out: the owner's Macs pin version + sha256 per app in their machine-setup repo; the office
    Linux server pins `versions.rustdesk` (`1.5.5+koN`), sha256 and URL in its infrastructure repo.
 
+### Linux-only flavors (Crosswall)
+
+A flavor that ships only Linux (`FLAVORS` in `res/release-ko.py`; today `crosswall`, package
+`crosswall-support`) is released without the full driver's macOS, Android and Windows stages:
+
+```sh
+/usr/bin/python3 -I res/release-ko.py --linux-only crosswall --pipeline-id <ID> --deb-sha256 <HASH> --dry-run <commit>
+/usr/bin/python3 -I res/release-ko.py --linux-only crosswall --pipeline-id <ID> --deb-sha256 <HASH> <commit>
+```
+
+Before the run, upstream-mono's `rustdesk/` is synced to `<commit>` and a main pipeline of that sync
+has run the flavor's job (`rustdesk:crosswall-linux-x64`). `<ID>` is that pipeline and `<HASH>` the
+SHA-256 in the job's `deb/crosswall-support-1.5.5-ko.N-x86_64.deb.sha256`, read when the pipeline
+is checked. The run:
+
+- applies the same commit and version rules as a full release: `<commit>` is a state of
+  `feat/sync-upstream-1.5.0` itself (a merged change), N comes from its `flutter/pubspec.yaml`;
+- checks that the pipeline ran on a first-parent commit of upstream-mono main whose `rustdesk/`
+  equals `<commit>`'s tree, whose newest `rustdesk/` squash is split at `<commit>` and whose
+  `rustdesk/libs/hbb_common` squash is split at `<commit>`'s `libs/hbb_common` with the same tree,
+  and that it has exactly one successful job of that name;
+- takes the job's artifact only if it holds exactly `deb/<package>-1.5.5-ko.N-x86_64.deb` and its
+  `.sha256`, that `.sha256` names `<HASH>`, the deb's SHA-256 equals `<HASH>`, and its control file
+  says `Package: crosswall-support`, `Version: 1.5.5+koN`, `Architecture: amd64` (only the control
+  file is read; nothing is unpacked or run);
+- writes the notes as a full release does (`notes.md` in `~/work/rdk-release/1.5.5-ko.N-crosswall/`,
+  with the version and file sections of this package) and keeps them there: no GitHub release
+  carries them and the tag stays a plain tag;
+- creates the tag `1.5.5-ko.N` on `<commit>` in the canonical repository and waits for the mirror
+  to deliver it to GitHub (`ensure_tag`, as above; an existing tag is never moved).
+
+It never signs: it runs no signing script and reads no key, and has no macOS, Android or Windows
+stage. It creates no GitHub release and uploads no file, because the package is private. A flavor
+that ships macOS or Android (the main app, GUJO Rustdesk) is refused with exit 2 before anything
+is read, so those releases always go through the full driver and its signing stages. `--dry-run`
+stops before the tag; `--draft-only` does not apply. A full release of the same ko.N later
+accepts the existing tag when it is on the same commit and is refused on another commit.
+
 ## Internal builds (from ko.24)
 
 From ko.29, do not distribute an internal build or put it into network use unless its
