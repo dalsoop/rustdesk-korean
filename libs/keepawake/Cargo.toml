@@ -1,3 +1,5 @@
+# Patched copy for the RustDesk Korean fork (README-FORK.md): the optional command-line
+# dependencies and the release profile of the standalone tool are removed; the library is unchanged.
 [package]
 name = "keepawake"
 version = "0.4.3"
@@ -11,18 +13,9 @@ keywords = ["caffeinate", "systemd-inhibit", "idle", "sleep", "power-management"
 categories = ["command-line-utilities"]
 exclude = ["/tools/"]
 
-[profile.release]
-strip = true
-lto = "thin"
-
 [dependencies]
 anyhow = "1.0"
 cfg-if = "1.0"
-clap = { version = "4.3", features = ["derive"], optional = true }
-clap_complete = { version = "4.3", optional = true }
-ctrlc = { version = "3.4", features = ["termination"], optional = true }
-shadow-rs = { version = "0.21", optional = true }
-sysinfo = { version = "0.29", optional = true }
 
 [target.'cfg(windows)'.dependencies.windows]
 version = "0.48"
