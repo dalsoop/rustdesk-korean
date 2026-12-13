@@ -2,112 +2,151 @@ This file is written in English only.
 
 # Crosswall remote support
 
-`crosswall` is an incoming-only support endpoint for managed hospital desktops on Linux x86_64.
-It is not a controller or a public release. Keep deployment settings and credentials out of the
-source tree and the public build and update channels. Other flavors retain their own incoming
-policies; this design does not grant them a relay exception.
+`crosswall` (`RUSTDESK_FLAVOR=crosswall`, product name "Crosswall Support") is an incoming-only
+support endpoint for managed hospital desktops on Linux x86_64. It is not a controller or a public
+release. Deployment settings and credentials stay out of the source tree and out of the public
+build and update channels: the rendezvous host and the SHA-256 of its public key are build inputs
+(`CROSSWALL_RD_HOST`, `CROSSWALL_RD_SHA256`) and the key itself is provisioned on the device. Other
+flavors keep their own incoming policies; nothing here grants them an exception.
 
-## What a local user can authorize today
+Status: on-site consent (below) is what the build implements. Tickets are a design that the build
+denies until every part of "Enforcement prerequisites" exists.
+
+## 1. On-site consent (implemented)
 
 1. The operator requests a desktop session through the configured private rendezvous and relay.
-   There is no public server fallback, direct listener or direct peer path. The relay carries the
-   connection; its address, the reported peer name and the RustDesk ID do not identify a staff
+   There is no public server fallback, direct listener, LAN discovery, hole punching or WebRTC; a
+   relay other than the configured one, or an unsecured stream, is refused. The relay carries the
+   connection; its address, the reported peer name and the support ID do not identify a staff
    member. Confirm the request with support through a known contact before accepting.
-2. A person at the active desktop must click **Accept** for this request. Decline, dismissal,
-   timeout or no usable local prompt means no session. No password, remembered approval, automatic
-   acceptance or ticket can substitute for the click. Reconnecting needs another decision.
-3. Keep a visible connection indicator and an **End** action on the local desktop throughout
-   support. Ending locally cuts off screen sharing and remote input immediately, without waiting
-   for the operator, relay or an authorization service to acknowledge it.
+2. A person at the active desktop must click **Accept** for this request. The server process
+   admits one connection at a time, including the pending prompt, and only while the seat's active
+   logind session is the server user's own, local (`Remote=no`), unlocked (`LockedHint=no`), a
+   `user` class Wayland or X11 session. The greeter, a locked screen and a remote session never
+   qualify. Decline, dismissal, timeout or no usable prompt means no session. No password,
+   remembered approval, trusted device, automatic acceptance or ticket can substitute for the click
+   (the server refuses a logon response whose primary authentication is not the click). The
+   existing click-time guard stops a click from being carried over to a replacement request.
+   Reconnecting needs another decision.
+3. The manager window stays visible (no hidden manager, no minimise, always on top) with a
+   **Disconnect** action throughout support. Ending locally, locking the screen or switching user
+   closes the connection at the next one-second check without waiting for the operator, relay or
+   any service. Remote permission changes from the manager are ignored.
+4. Only a remote-desktop login for this device's ID is accepted: file transfer, port forwarding,
+   camera, terminal, switch sides, clipboard, audio, printer, recording, remote restart, block
+   input, privacy mode and remote configuration are off and cannot be turned on. The permanent
+   password is disabled and cannot be set; the command line runs only the service, server, tray,
+   manager, probe and read-only flags.
 
-This attended path does not depend on a central authorization server or a ticket agent. It does
-not establish a verified staff identity or provide the central audit trail described below.
-The agent's optional `rustdesk_id` inventory field is a routing hint only. Presence is not
-consent, readiness or a grant; absence must not turn on another access path.
+The attended path does not depend on a central authorization server or on the device agent. It does
+not establish a verified staff identity or produce a central audit trail. The support ID the
+service publishes at `/run/crosswall-support/id` (one line of digits, root-owned, removed when the
+service stops) is an inventory routing hint for the device agent. Its presence is not consent,
+readiness or a grant, and its absence must not open another access path.
 
-## Proposed modes, not available today
+## 2. Failure defaults (crash-safe closed)
 
-- **Attended pairing.** A local user requests a short-lived random code and shares it with the
-  intended operator through a separate channel. Limit attempts and bind the code to one device
-  and one pending request. Redeem it atomically once; cancellation, replacement or expiry
-  invalidates it. Show the verified operator, requested rights and end time for the local click.
-  A code matches a request; it is neither a reusable RustDesk password nor permission to skip
-  the click. The code's validity window is not the active session's time limit.
-- **Staff ticket.** Only staff with a separate support permission for this hospital and device
-  may request issuance. A signed ticket can replace the click only where site policy explicitly
-  permits unattended support. It never removes the local indicator or End action. If the desktop
-  cannot display them, refuse the session. Until the verifier, protected channel and active
-  enforcement below exist together, deny every ticket, even if it appears correctly signed.
-  A rejected ticket never falls through to a different login method.
+- Every check fails to deny: a missing or mismatching provisioned key stops the process (exit 78,
+  and the unit does not start without the key file); a failed or slow (1 s) logind query denies;
+  an unknown command-line flag exits (2).
+- No state survives a process: no grant, lease, ticket or acceptance is written to disk. A crash
+  or restart of the service, server or manager drops the session, and the next session needs a new
+  decision. A crashed manager closes the connection because the server sees the manager channel
+  close.
+- Future tickets follow the same rule: if the verifier, its IPC, the start record or the lease is
+  unavailable, the session is refused or ended; the endpoint never falls back to another method.
 
-## Proposed minimum interfaces
+## 3. Staff tickets (design, denied today)
 
-These are responsibilities, not existing API routes. Use a dedicated authenticated support
-channel, separate from inventory polling and from the privileged installer.
+A ticket lets a verified staff member reach one enrolled device for a short, fixed time without a
+fresh click, where site policy explicitly allows unattended support. It never removes the local
+indicator or **Disconnect**; if the desktop cannot show them, the session is refused.
 
-### Support server
+- **Issue.** Only staff holding a separate support permission for the hospital may request one,
+  with a reason. The support server checks site policy and device enrolment, records the issuer,
+  and signs (Ed25519, versioned header, key ID) these claims: issuer, audience
+  (`crosswall-support`), hospital, site, enrolled device UUID, ticket ID and single-use nonce,
+  operator ID and the operator's proof-of-possession public key, purpose, allowed actions
+  (`view`, `input`; nothing else exists), issue time, not-before and absolute expiry. Maximum
+  lifetime 60 minutes; a support ID alone never selects the device. Signing keys stay on the
+  server.
+- **Redeem.** The device agent fetches the ticket over its authenticated device channel and
+  verifies it (section 4). When a connection arrives it asks the server to consume the nonce for
+  that session and connection, atomically, once. Concurrent use or replay is refused. The server
+  returns a lease no longer than 2 minutes and never past the hard expiry.
+- **Hard expiry.** The session ends at the ticket's absolute expiry whatever happens to the
+  network: the endpoint runs its own cutoff from monotonic, suspend-aware time and never moves it
+  later on clock change, reconnect or renewal. Renewal extends only the lease, never the ticket.
+- **Revocation.** Staff can revoke a pending ticket or end an active session. The server stops
+  renewing and pushes the revocation; the endpoint ends the session on the revocation or, if it
+  never arrives, at the lease deadline.
+- **Audit.** The server stores idempotent `issue`, `revoke`, `start`, `end` and `deny` events keyed
+  by event ID and correlated by ticket and session ID: server and event time, hospital, site,
+  device, verified operator, mode (attended or ticket), allowed actions, structured reason. Never
+  codes, raw tickets, keys, screen contents, keystrokes, clipboard data or patient details. A
+  session starts only after the server has accepted its `start` record.
+- **Pairing (optional later).** A local user may instead request a short random code for one
+  operator; it is bound to one device and one pending request, limited in attempts, redeemed once,
+  and still needs the local click. It is neither a password nor a ticket.
 
-- **Issue.** Authenticate staff, check site and device entitlement, and record the issuer and
-  reason. Sign a versioned ticket with an issuer, audience, key ID, hospital/site, enrolled
-  device UUID, unique ticket ID/nonce, operator ID and proof-of-possession key binding, purpose,
-  permitted actions, issue time, not-before time and absolute expiry. Apply a maximum lifetime.
-  A support ID alone cannot select the device. Keep the signing key on the server.
-- **Redeem and watch.** Deliver the ticket to the authenticated device agent. On its request,
-  recheck policy, time and revocation and atomically consume the nonce for one session and
-  connection. Reject concurrent use or replay. Return a short lease bounded by hard expiry;
-  push revocations and renew only while authorized. A renewal cannot extend the ticket.
-  Provide an authorized staff action to revoke a pending ticket or an active session.
-- **Audit.** Accept idempotent `start`, `end` and `deny` events keyed by event ID, correlated by
-  request/session ID. Record server and event time, site, device, verified operator if known,
-  mode, scope, non-secret ticket reference if applicable, and a structured reason. Record
-  issuance and revocation separately. Never collect codes, raw tickets, keys, screen contents,
-  keystrokes, clipboard data or patient details in this trail.
+## 4. Who verifies what
 
-### Endpoint agent and fork
+| Step | Owner | Why |
+| --- | --- | --- |
+| Staff identity, entitlement, issuance, nonce consumption, lease, revocation, audit store | Support server | Holds staff authentication, policy and the signing key; the only place that can make redemption atomic across devices. |
+| Ticket signature, claims, device binding, operator proof, time and scope | Device agent | Already holds the enrolled device identity and the authenticated server channel; keeps tickets and keys out of the desktop's processes. Issuer keys are pinned in its package, not fetched from policy. |
+| Connection binding, permission ceiling, local cutoff, teardown | Crosswall Support (root service and server process) | Owns the connection and the capture/input; must stop them without asking anyone. It never parses a ticket. |
 
-1. **Bind the peer.** The fork creates a fresh challenge for this encrypted connection and sends
-   the agent its session ID, challenge, channel binding, requested actions and operator proof.
-   The operator must prove possession of the bound key over this challenge and channel. A name,
-   source IP, relay assertion or copied ticket does not suffice. If the controller or transport
-   cannot supply verifiable binding, deny rather than infer an identity.
-2. **Verify in the agent.** Check the signature against provisioned issuer keys and allowed
-   algorithms, audience, version, enrolled site/device, operator proof, scope and time bounds.
-   Reject unknown keys, uncertain time, missing claims or unavailable online redemption. Intersect
-   policy, grant and requested permissions; deny unsupported actions. Viewing does not imply
-   input control. Neither implies file transfer, clipboard, shell, tunnelling or configuration.
-3. **Authorize over protected local IPC.** Use a private Unix socket in a service-owned directory
-   with restrictive permissions and mutual OS peer-credential checks for dedicated principals.
-   Do not trust a path or the desktop user's UID alone. Bind replies to the live request and
-   connection; reject stale, malformed or unknown messages. Return a denial or the verified
-   operator, allowed actions, fixed deadline and lease deadline. Keep the ticket in the agent.
-   Never pass secrets via command-line arguments, environment, URLs, logs or shared files.
-4. **Enforce in the fork.** Require a live authorization channel, visible local controls and
-   central acceptance of the start record before enabling any stream or input. Check the grant
-   on every channel, including newly opened ones. Run an independent local cutoff timer using
-   suspend-aware monotonic time derived from the remaining validity. Never move hard expiry
-   later on clock rollback, reconnect or renewal. Recheck before resuming after suspend.
-5. **Stop active access.** On local End, revocation, hard expiry, lease timeout, agent exit,
-   broken IPC or loss of the indicator, immediately disable capture and input, discard queued
-   work and close all session channels. Do not just block the next login. Missing server updates
-   must end access by the short lease deadline, not the next inventory poll. A watchdog must
-   tear down surviving workers on a fork crash. Restart disconnected; never restore a grant.
-6. **Account for failures.** Send denials and terminal reasons through the agent. Never delay
-   disconnection for audit I/O. Retry undelivered events from a protected, bounded outbox; the
-   server closes orphaned starts on lease loss with an inferred reason if the endpoint crashed.
-   Reconcile late reports without counting a session twice.
+The fork accepts a grant only from the agent over the protected IPC below and intersects it with
+its own fixed ceiling (view and input only). A grant never widens that ceiling.
 
-## Acceptance checks
+### Protected local IPC (agent ↔ Crosswall Support)
 
-- **Current build:** try a missing private configuration, a direct connection, saved credentials,
-  a ticket alone, a dismissed prompt and a reconnect. None may open a desktop without a fresh
-  local decision on the private path. Accept one request, check the indicator and press End
-  while the peer is sending input. Verify both screen delivery and input stop immediately.
-- **Before enabling pairing or tickets:** race two redemptions, reuse an expired code, alter a
-  claim, substitute another site, device, operator or connection, and request extra rights.
-  Check denial and audit correlation. A valid view-only session must reject input and side
-  channels. Refuse a new session with an untrusted IPC peer or unavailable start audit.
-- **During an authorized session:** revoke, let the hard deadline pass, roll the clock back,
-  suspend past expiry, lose the server, break IPC, kill the agent, crash the UI and stop the
-  fork in separate tests. Observe the last frame and accepted input, not just a closed window.
+- A Unix stream socket in a directory owned by the agent (`/run/crosswall-agent/support.sock`,
+  directory 0750, group shared only with the root service). Both ends check `SO_PEERCRED`: the
+  agent accepts only uid 0 whose `/proc/<pid>/exe` is `/usr/share/crosswall-support/crosswall-support`;
+  the service accepts only the agent's dedicated uid. A desktop user's process is never a peer;
+  the user-session server reaches the grant only through the root service's existing protected
+  channel.
+- JSON messages with a version, bounded size, and a fresh request ID bound to the live connection:
+  `authorize{v, request_id, session_id, challenge, channel_binding, requested[], operator_proof}` →
+  `grant{v, request_id, operator{id, name}, allowed[], hard_deadline_ms, lease_deadline_ms}` or
+  `deny{v, request_id, reason}`; the agent pushes `lease{session_id, lease_deadline_ms}` and
+  `revoke{session_id, reason}`. Deadlines are durations from now, applied on the monotonic clock.
+  Stale, unknown or malformed messages are refused.
+- No secret in argv, environment, URL, log or shared file. The ticket stays in the agent.
+
+## 5. Enforcement prerequisites before any ticket is honoured
+
+All of these together, or every ticket is denied even if it is correctly signed:
+
+1. The operator controller proves possession of the bound key over a fresh endpoint challenge and
+   the connection's channel binding (the relay stream's session key). A name, source address,
+   relay assertion or copied ticket is not enough; without verifiable binding, deny.
+2. The protected IPC and the agent verifier above.
+3. Central acceptance of the `start` record before any frame or input is sent.
+4. The endpoint's local cutoff timer, revocation handling and lease timeout, with the local
+   indicator and **Disconnect** on screen.
+5. On End, revocation, hard expiry, lease timeout, agent exit, broken IPC, lost indicator or a fork
+   crash: capture and input stop at once, queued work is discarded and all channels close; a
+   watchdog kills surviving workers. Terminal reasons go out through the agent's bounded outbox;
+   disconnection never waits for audit I/O. The server closes orphaned starts when the lease
+   lapses and reconciles late reports without counting a session twice.
+
+## 6. Acceptance checks
+
+- **Current build:** try a missing or wrong key file, a direct connection, a different relay,
+  saved credentials, a ticket alone, a dismissed prompt, a locked screen, the greeter, a second
+  concurrent request and a reconnect. None may open a desktop without a fresh local decision on
+  the private path. Accept one request, then press **Disconnect** and, separately, lock the screen
+  while the peer sends input; verify that both screen delivery and input stop. Check that
+  `ps` arguments and logs carry no secret.
+- **Before enabling tickets:** race two redemptions, reuse an expired ticket, alter a claim,
+  substitute another site, device, operator or connection, and request extra rights. Check
+  denial and audit correlation. A view-only grant must reject input. Refuse a new session with an
+  untrusted IPC peer or an unavailable start record.
+- **During a ticket session:** revoke, let the hard deadline pass, roll the clock back, suspend
+  past expiry, lose the server, break IPC, kill the agent, crash the manager and kill the server
+  in separate tests. Observe the last frame and the last accepted input, not just a closed window.
   Verify cutoff by the applicable deadline, no surviving worker or automatic resume, and one
-  reconciled end record after recovery. Inspect process arguments and logs for secret leakage.
+  reconciled end record after recovery.
