@@ -218,10 +218,13 @@ pub async fn ipc(name: &str) -> Option<String> {
 pub fn request_from_cli() -> i32 {
     match crate::ipc::get_config("crosswall-pairing-start") {
         Ok(Some(answer)) if answer == "ok" => {
-            if let Ok(exe) = std::env::current_exe() {
-                let _ = std::process::Command::new(exe)
-                    .stdin(std::process::Stdio::null())
-                    .spawn();
+            // An open window already shows the code (it polls the server); never stack another.
+            if !window_open() {
+                if let Ok(exe) = std::env::current_exe() {
+                    let _ = std::process::Command::new(exe)
+                        .stdin(std::process::Stdio::null())
+                        .spawn();
+                }
             }
             println!("Support request started; the code is shown on this desktop.");
             0
@@ -231,6 +234,31 @@ pub fn request_from_cli() -> i32 {
             1
         }
     }
+}
+
+/// Whether this user already runs the main window: this binary with no argument.
+#[cfg(target_os = "linux")]
+fn window_open() -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let me = std::fs::read_link("/proc/self/exe").ok();
+    let uid = unsafe { hbb_common::libc::getuid() };
+    let own = std::process::id().to_string();
+    std::fs::read_dir("/proc").into_iter().flatten().flatten().any(|entry| {
+        let pid = entry.file_name();
+        let pid = pid.to_string_lossy();
+        let dir = entry.path();
+        pid.bytes().all(|b| b.is_ascii_digit())
+            && pid != own
+            && std::fs::metadata(&dir).is_ok_and(|m| m.uid() == uid)
+            && std::fs::read_link(dir.join("exe")).ok() == me
+            && std::fs::read(dir.join("cmdline"))
+                .is_ok_and(|c| c.split(|b| *b == 0).filter(|a| !a.is_empty()).count() == 1)
+    })
+}
+
+#[cfg(not(target_os = "linux"))]
+fn window_open() -> bool {
+    false
 }
 
 /// For the GUI process: forwards a pairing name to the user's server.

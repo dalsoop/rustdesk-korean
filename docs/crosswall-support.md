@@ -26,8 +26,8 @@ denies until every part of "Enforcement prerequisites" exists.
    no window.
 2. **One-time pairing code.** The person presses **Request support** in the Crosswall Support
    window, or something running as that user starts `crosswall-support --request-support` (the
-   documented local trigger, for example a staff desk app; it takes no argument, prints no code and
-   exits 1 when refused). This works only from the active, unlocked, local desktop of the server's
+   documented local trigger, for example a staff desk app; it takes no argument, prints no code,
+   opens the window only if it is not open already, and exits 1 when refused). This works only from the active, unlocked, local desktop of the server's
    user and opens one waiting request for 60 s on the monotonic clock. A random 6-digit code from
    the OS CSPRNG is shown only in that desktop's window, never on disk, in logs, argv, the
    environment or `/run`; the window gets it from the user's server over its IPC, which answers
@@ -38,7 +38,9 @@ denies until every part of "Enforcement prerequisites" exists.
    answered after 2 s with the stock "Wrong Password"; the third voids the request and closes the
    connection. The request is also void when the code matched (used), on Cancel, Decline, a closed
    connection, timeout, a locked or switched desktop or a restart; it never carries over. Only a
-   matching code makes the Accept prompt appear.
+   matching code makes the Accept prompt appear. Without a request the stock client may only show
+   its password box and then "Logging in..." although the connection was already refused; the
+   operator then has to ask for a new request.
 3. A person at the active desktop must also click **Accept** for this request. The server process
    admits one connection at a time, including the pending prompt, and only while the seat's active
    logind session is the server user's own, local (`Remote=no`), unlocked (`LockedHint=no`), a
