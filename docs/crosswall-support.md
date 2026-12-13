@@ -66,11 +66,15 @@ indicator or **Disconnect**; if the desktop cannot show them, the session is ref
   with a reason. The support server checks site policy and device enrolment, records the issuer,
   and signs (Ed25519, versioned header, key ID) these claims: issuer, audience
   (`crosswall-support`), hospital, site, enrolled device UUID, ticket ID and single-use nonce,
-  operator ID and the operator's proof-of-possession public key, purpose, allowed actions
+  operator ID and the operator's proof-of-possession public key (bound to the staff member's
+  browser through WebAuthn on the staff console, never held by a shared controller or service),
+  purpose, allowed actions
   (`view`, `input`; nothing else exists), issue time, not-before and absolute expiry. Maximum
   lifetime 60 minutes; a support ID alone never selects the device. Signing keys stay on the
   server.
-- **Redeem.** The device agent fetches the ticket over its authenticated device channel and
+- **Redeem.** The ticket surface is versioned apart from the inventory API and offered only to
+  agents that announce the capability. The device agent fetches the ticket over its authenticated
+  device channel and
   verifies it (section 4). When a connection arrives it asks the server to consume the nonce for
   that session and connection, atomically, once. Concurrent use or replay is refused. The server
   returns a lease no longer than 2 minutes and never past the hard expiry.
@@ -78,8 +82,9 @@ indicator or **Disconnect**; if the desktop cannot show them, the session is ref
   network: the endpoint runs its own cutoff from monotonic, suspend-aware time and never moves it
   later on clock change, reconnect or renewal. Renewal extends only the lease, never the ticket.
 - **Revocation.** Staff can revoke a pending ticket or end an active session. The server stops
-  renewing and pushes the revocation; the endpoint ends the session on the revocation or, if it
-  never arrives, at the lease deadline.
+  renewing, so the endpoint ends the session at the lease deadline (at most 2 minutes plus clock
+  skew) with no always-open channel per PC. A push channel may shorten that later; it never
+  replaces the lease.
 - **Audit.** The server stores idempotent `issue`, `revoke`, `start`, `end` and `deny` events keyed
   by event ID and correlated by ticket and session ID: server and event time, hospital, site,
   device, verified operator, mode (attended or ticket), allowed actions, structured reason. Never
