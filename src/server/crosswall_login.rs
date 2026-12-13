@@ -31,6 +31,7 @@ impl Connection<'_> {
             }
             // Only now does the person at the PC see a request, and only their click admits it.
             Verdict::Paired => {
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 self.try_start_cm_ipc();
                 self.try_start_cm(lr.my_id, lr.my_name, false);
                 self.send_login_error(crate::client::LOGIN_MSG_NO_PASSWORD_ACCESS).await;
