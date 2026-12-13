@@ -42,29 +42,49 @@ impl Drop for ProbeBusyGuard {
 /// this child, which the parent reports as a failed probe. The seat0 lookup also runs in here, so
 /// the parent's single deadline bounds the loginctl reads too.
 pub fn wayland_display_probe_child_main() -> ! {
-    use std::io::Write;
+    // Korean fork: the parent `--server` can be killed at a session handoff while this child
+    // runs. SIGPIPE is ignored, so println! to its dead pipe panics, and panic=abort turns that
+    // into SIGABRT. Write fallibly and die with the parent instead.
+    let parent = unsafe { libc::getppid() };
+    die_with_parent(parent);
     // The handshake first, so the parent can tell this entry point ran and not a consumer binary
     // that fell through to its normal startup.
-    println!("{WAYLAND_PROBE_MAGIC}");
-    let _ = std::io::stdout().flush();
+    if !emit(std::io::stdout(), WAYLAND_PROBE_MAGIC) {
+        std::process::exit(1);
+    }
     let code = match seat0_runtime_dir()
         .and_then(|dir| {
             drop_to_dir_owner(&dir)?;
+            // Changing the uid clears the parent-death signal.
+            die_with_parent(parent);
             probe_runtime_dir(&dir)
         })
         .and_then(|displays| serde_json::to_string(&displays).map_err(anyhow::Error::from))
     {
-        Ok(json) => {
-            println!("{json}");
-            0
-        }
+        Ok(json) if emit(std::io::stdout(), &json) => 0,
+        Ok(_) => 1,
         Err(err) => {
-            eprintln!("{err:#}");
+            emit(std::io::stderr(), &format!("{err:#}"));
             1
         }
     };
-    let _ = std::io::stdout().flush();
     std::process::exit(code)
+}
+
+// Korean fork: one line and a flush; false when nobody reads the pipe any more.
+fn emit(mut out: impl std::io::Write, line: &str) -> bool {
+    writeln!(out, "{line}").and_then(|_| out.flush()).is_ok()
+}
+
+// Korean fork: SIGKILL this child when the spawning thread ends. That thread waits for the child
+// (wayland_displays_from_runtime_dir), so it never ends first while the parent lives.
+fn die_with_parent(parent: libc::pid_t) {
+    unsafe {
+        libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+        if libc::getppid() != parent {
+            libc::_exit(1);
+        }
+    }
 }
 
 static ENDPOINT_WAS_NAMED: std::sync::atomic::AtomicBool =
@@ -346,4 +366,37 @@ fn probe_runtime_dir(dir: &Path) -> ResultType<Vec<WaylandDisplayInfo>> {
             errs.join("; ")
         }
     )
+}
+
+// Korean fork: the abort at a session handoff, reproduced without a session switch.
+#[cfg(test)]
+mod tests {
+    use super::emit;
+    use std::os::unix::io::FromRawFd;
+
+    #[test]
+    fn a_closed_pipe_is_an_error_not_an_abort() {
+        let mut fds = [0; 2];
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        unsafe { libc::close(fds[0]) };
+        let writer = unsafe { std::fs::File::from_raw_fd(fds[1]) };
+        // println! to this pipe panics: "failed printing to stdout: Broken pipe".
+        assert!(!emit(&writer, "wayland-display-probe-v1"));
+        assert!(!emit(&writer, "[]"));
+    }
+
+    #[test]
+    fn a_live_pipe_carries_the_line() {
+        use std::io::Read;
+        let mut fds = [0; 2];
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        let mut reader = unsafe { std::fs::File::from_raw_fd(fds[0]) };
+        {
+            let writer = unsafe { std::fs::File::from_raw_fd(fds[1]) };
+            assert!(emit(&writer, "wayland-display-probe-v1"));
+        }
+        let mut got = String::new();
+        reader.read_to_string(&mut got).unwrap();
+        assert_eq!(got, "wayland-display-probe-v1\n");
+    }
 }
