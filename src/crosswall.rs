@@ -1,6 +1,7 @@
-//! Korean fork: Linux attended endpoint. The pinned key authenticates the rendezvous server
-//! (TCP only, and only after its signed key exchange) and the relay, never an operator. Only a
-//! click in the active desktop can admit one remote desktop.
+//! Korean fork: Linux attended endpoint. The pinned key is the rendezvous server's: it secures
+//! the TCP rendezvous stream when the server offers the exchange, while UDP rendezvous messages
+//! are not authenticated by it. It never identifies an operator. Only the configured relay on a
+//! secured stream, and a click in the active desktop, can admit one remote desktop.
 use hbb_common::{config, log, tokio};
 use sha2::{Digest, Sha256};
 use std::{collections::HashMap, time::Duration};
@@ -140,8 +141,6 @@ fn settings(host: &str, key: String) -> HashMap<String, String> {
         ("allow-drm-capture".into(), "Y".into()),
         ("enable-keyboard".into(), "Y".into()),
         ("force-always-relay".into(), "Y".into()),
-        // UDP rendezvous messages are not signed by the pinned key; TCP requires the exchange.
-        ("disable-udp".into(), "Y".into()),
     ]);
     for name in [
         "direct-server",
@@ -452,11 +451,6 @@ mod tests {
             assert!(!service_only(&[flag.into()]));
         }
         assert!(!service_only(&[]));
-    }
-
-    #[test]
-    fn rendezvous_is_tcp_only() {
-        assert_eq!(settings("support.invalid", "k".into())["disable-udp"], "Y");
     }
 
     #[test]

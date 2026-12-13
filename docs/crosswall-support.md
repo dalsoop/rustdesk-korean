@@ -15,10 +15,11 @@ denies until every part of "Enforcement prerequisites" exists.
 ## 1. On-site consent (implemented)
 
 1. The operator requests a desktop session through the configured private rendezvous and relay.
-   There is no public server fallback, UDP rendezvous, direct listener, LAN discovery, hole
-   punching or WebRTC. Rendezvous runs over TCP only and only after the server's key exchange,
-   signed by the pinned key, has encrypted it; a relay other than the configured one, or an
-   unsecured stream, is refused. The relay carries the connection; its address, the reported peer
+   There is no public server fallback, direct listener, LAN discovery, hole punching or WebRTC; a
+   relay other than the configured one, or an unsecured stream, is refused. Rendezvous signalling
+   is not authenticated by the pinned key (UDP messages are unsigned, and the deployed server does
+   not offer the signed TCP exchange), so a forged request can at most raise a prompt, as anyone
+   reaching the relay can. Requiring the signed exchange waits for a server that offers it. The relay carries the connection; its address, the reported peer
    name and ID do not identify a staff member, and anyone who reaches the relay can raise a prompt.
    The prompt therefore labels the requester's ID as unverified and tells the user to accept only
    a request they asked for while on the phone with support. Confirm the request with support
