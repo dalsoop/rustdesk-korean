@@ -15,10 +15,15 @@ denies until every part of "Enforcement prerequisites" exists.
 ## 1. On-site consent (implemented)
 
 1. The operator requests a desktop session through the configured private rendezvous and relay.
-   There is no public server fallback, direct listener, LAN discovery, hole punching or WebRTC; a
-   relay other than the configured one, or an unsecured stream, is refused. The relay carries the
-   connection; its address, the reported peer name and the support ID do not identify a staff
-   member. Confirm the request with support through a known contact before accepting.
+   There is no public server fallback, UDP rendezvous, direct listener, LAN discovery, hole
+   punching or WebRTC. Rendezvous runs over TCP only and only after the server's key exchange,
+   signed by the pinned key, has encrypted it; a relay other than the configured one, or an
+   unsecured stream, is refused. The relay carries the connection; its address, the reported peer
+   name and ID do not identify a staff member, and anyone who reaches the relay can raise a prompt.
+   The prompt therefore labels the requester's ID as unverified and tells the user to accept only
+   a request they asked for while on the phone with support. Confirm the request with support
+   through a known contact before accepting. A one-time pairing code (section 3) replaces this
+   reliance on the user before any wider rollout.
 2. A person at the active desktop must click **Accept** for this request. The server process
    admits one connection at a time, including the pending prompt, and only while the seat's active
    logind session is the server user's own, local (`Remote=no`), unlocked (`LockedHint=no`), a
@@ -27,16 +32,29 @@ denies until every part of "Enforcement prerequisites" exists.
    remembered approval, trusted device, automatic acceptance or ticket can substitute for the click
    (the server refuses a logon response whose primary authentication is not the click). The
    existing click-time guard stops a click from being carried over to a replacement request.
-   Reconnecting needs another decision.
-3. The manager window stays visible (no hidden manager, no minimise, always on top) with a
-   **Disconnect** action throughout support. Ending locally, locking the screen or switching user
-   closes the connection at the next one-second check without waiting for the operator, relay or
-   any service. Remote permission changes from the manager are ignored.
+   The server takes the click only from its own manager: the manager socket's directory must be
+   private to the server's uid, and the peer must be that uid running the installed binary. The
+   service, server, manager and their helpers run only inside the system service's cgroup, so a
+   terminal or `ssh -X` login cannot start a server whose prompt nobody sees. A pending request
+   holds the single slot for at most 60 s. Reconnecting needs another decision.
+3. The manager window stays visible (no hidden manager, no minimise, always on top; on GNOME
+   Wayland it runs through XWayland, whose keep-above the compositor honours) with a
+   **Disconnect** action throughout support. **Disconnect** closes the connection at once.
+   Locking the screen or switching user is noticed by a separate 500 ms check (a logind query of
+   up to 1 s), so the connection closes within about 1.5 s; if it has not closed one second after
+   that (a stalled network send), the server process exits and the service restarts it with no
+   grant. None of this waits for the operator, relay or any service. Remote permission changes
+   from the manager are ignored. A process of the desktop user can still act on the manager (for
+   example synthetic X input); that user is out of scope, and the pairing code is the answer to
+   remote spoofing, not to local compromise.
 4. Only a remote-desktop login for this device's ID is accepted: file transfer, port forwarding,
    camera, terminal, switch sides, clipboard, audio, printer, recording, remote restart, block
    input, privacy mode and remote configuration are off and cannot be turned on. The permanent
-   password is disabled and cannot be set; the command line runs only the service, server, tray,
-   manager, probe and read-only flags.
+   password is disabled and cannot be set. The command line runs only `--service`, `--server`
+   (optionally with `--logind-session=`), `--cm`, `--wayland-display-probe` and
+   `--check-hwcodec-config` (each only under the system service), and `--tray`, `--get-id`,
+   `--version`, `--build-date` or no argument; anything else exits 2. The package conflicts with
+   the other packages of this fork (`rustdesk`).
 
 The attended path does not depend on a central authorization server or on the device agent. It does
 not establish a verified staff identity or produce a central audit trail. The support ID the

@@ -184,7 +184,7 @@ async fn login_deadline(authorized: bool, started: Instant) {
     if authorized {
         return std::future::pending().await;
     }
-    time::sleep_until(started + LOGIN_GRACE).await
+    time::sleep_until(started + crate::crosswall::login_grace(LOGIN_GRACE)).await
 }
 
 lazy_static::lazy_static! {
@@ -601,6 +601,11 @@ impl Connection<'_> {
             let Some(guard) = crate::crosswall::Attended::reserve().await else { return (None, None); };
             Some(guard)
         } else { None };
+        // Its own timer: a stalled send in the loop below must not delay the end of support.
+        let (_attended_watchdog, mut attended_lost) = match &attended {
+            Some(guard) => { let (dog, lost) = guard.watch(); (Some(dog), Some(lost)) }
+            None => (None, None),
+        };
         let _raii_control_permissions_id =
             raii::ControlPermissionsID::new(id, &control_permissions);
         let salt = Config::get_effective_permanent_password_salt();
@@ -813,6 +818,10 @@ impl Connection<'_> {
                 }
                 _ = login_deadline(conn.authorized, started) => {
                     conn.on_close("Timeout", true).await;
+                    break;
+                }
+                _ = crate::crosswall::lost(&mut attended_lost) => {
+                    conn.on_close("Attended support ended", true).await;
                     break;
                 }
                 Some(data) = rx_from_cm.recv() => {
@@ -1262,11 +1271,9 @@ impl Connection<'_> {
                     }
                 }
                 _ = second_timer.tick() => {
-                    if let Some(guard) = &attended {
-                        if conn.tx_to_cm.is_closed() || !guard.present().await {
-                            conn.on_close("Attended support ended", true).await;
-                            break;
-                        }
+                    if attended.is_some() && conn.tx_to_cm.is_closed() {
+                        conn.on_close("Attended support ended", true).await;
+                        break;
                     }
                     #[cfg(windows)]
                     conn.portable_check();

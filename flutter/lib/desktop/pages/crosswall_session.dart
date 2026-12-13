@@ -33,7 +33,8 @@ class CrosswallSession extends StatelessWidget {
           ),
         ]),
         const Spacer(),
-        Text('${translate('Remote ID')}: $peerId',
+        // The requester chooses the ID it reports; say so rather than imply who is calling.
+        Text('${translate('crosswall_requester_id')}: $peerId',
             maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
         const SizedBox(height: 8),
         Text(translate(active
@@ -41,6 +42,12 @@ class CrosswallSession extends StatelessWidget {
             : onAccept == null
                 ? 'Connection not allowed'
                 : 'android_new_connection_tip'), textAlign: TextAlign.center),
+        if (!active) ...[
+          const SizedBox(height: 8),
+          Text(translate('crosswall_prompt_warning'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: red, fontWeight: FontWeight.w600)),
+        ],
         const Spacer(),
         if (active)
           ElevatedButton.icon(

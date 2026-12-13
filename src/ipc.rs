@@ -1503,6 +1503,27 @@ where
     Ok(())
 }
 
+// Korean fork: see the Crosswall hook in `connect`. A manager that another uid placed first, or
+// any other program, never answers an authorization request.
+#[cfg(target_os = "linux")]
+fn verify_crosswall_manager(connection: &ConnectionTmpl<ConnClient>, path: &str) -> ResultType<()> {
+    use std::os::unix::fs::MetadataExt;
+    let uid = unsafe { hbb_common::libc::geteuid() };
+    let dir = std::path::Path::new(path)
+        .parent()
+        .ok_or_else(|| anyhow::anyhow!("Crosswall manager IPC path has no directory"))?;
+    let meta = std::fs::symlink_metadata(dir)?;
+    hbb_common::anyhow::ensure!(
+        meta.is_dir() && meta.uid() == uid && meta.mode() & 0o077 == 0,
+        "Unsafe Crosswall manager IPC directory"
+    );
+    hbb_common::anyhow::ensure!(
+        connection.peer_uid() == Some(uid),
+        "Unexpected Crosswall manager UID"
+    );
+    ipc_auth::ensure_peer_executable_matches_current_by_pid_opt(connection.peer_pid(), "_cm")
+}
+
 #[inline]
 async fn connect_with_path(ms_timeout: u64, path: &str) -> ResultType<ConnectionTmpl<ConnClient>> {
     let client = timeout(ms_timeout, Endpoint::connect(path)).await??;
@@ -1609,7 +1630,14 @@ pub async fn connect(ms_timeout: u64, postfix: &str) -> ResultType<ConnectionTmp
             return unix_credentials::verified_main(ms_timeout, uid).await;
         }
         let path = Config::ipc_path(postfix);
-        return connect_with_path(ms_timeout, &path).await;
+        let connection = connect_with_path(ms_timeout, &path).await?;
+        // Korean fork: Crosswall's server takes a click only from its own manager binary under
+        // its own uid, in a private directory that uid owns.
+        #[cfg(target_os = "linux")]
+        if crate::crosswall::enabled() && postfix == "_cm" {
+            verify_crosswall_manager(&connection, &path)?;
+        }
+        return Ok(connection);
     }
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {

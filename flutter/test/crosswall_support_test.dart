@@ -6,12 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 Widget _session({required bool active, VoidCallback? onAccept, required VoidCallback onEnd}) =>
     MaterialApp(
       home: Scaffold(
-        body: CrosswallSession(
-          translate: (s) => s,
-          peerId: '123456789',
-          active: active,
-          onAccept: onAccept,
-          onEnd: onEnd,
+        // About the manager window's content area (showCrosswallWindow, minus the title bar).
+        body: Center(
+          child: SizedBox(
+            width: 400,
+            height: 340,
+            child: CrosswallSession(
+              translate: (s) => s,
+              peerId: '123456789',
+              active: active,
+              onAccept: onAccept,
+              onEnd: onEnd,
+            ),
+          ),
         ),
       ),
     );
@@ -47,6 +54,8 @@ void main() {
     await tester.pumpWidget(
         _session(active: false, onAccept: () => accepted++, onEnd: () => ended++));
     expect(find.text('Disconnect'), findsNothing);
+    expect(find.text('crosswall_prompt_warning'), findsOneWidget);
+    expect(find.text('crosswall_requester_id: 123456789'), findsOneWidget);
     await tester.tap(find.text('Accept'));
     await tester.tap(find.text('Decline'));
     expect((accepted, ended), (1, 1));
@@ -64,6 +73,7 @@ void main() {
     await tester.pumpWidget(_session(active: true, onAccept: () {}, onEnd: () => ended++));
     expect(find.text('Accept'), findsNothing);
     expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('crosswall_prompt_warning'), findsNothing);
     await tester.tap(find.text('Disconnect'));
     expect(ended, 1);
   });

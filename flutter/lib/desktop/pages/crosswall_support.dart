@@ -13,7 +13,7 @@ import 'server_page.dart' show checkClickTime;
 
 // The manager has its own visible-only startup, outside the hide_cm lifecycle.
 Future<void> showCrosswallWindow({required bool manager}) async {
-  final size = manager ? const Size(360, 320) : const Size(440, 350);
+  final size = manager ? const Size(400, 400) : const Size(440, 350);
   await windowManager.setPreventClose(manager);
   await windowManager.waitUntilReadyToShow(WindowOptions(
     title: kCrosswallDisplayName,

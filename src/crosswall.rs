@@ -1,5 +1,6 @@
-//! Korean fork: Linux attended endpoint. A server pin authenticates the deployment,
-//! not an operator. Only a click in the active desktop can admit one remote desktop.
+//! Korean fork: Linux attended endpoint. The pinned key authenticates the rendezvous server
+//! (TCP only, and only after its signed key exchange) and the relay, never an operator. Only a
+//! click in the active desktop can admit one remote desktop.
 use hbb_common::{config, log, tokio};
 use sha2::{Digest, Sha256};
 use std::{collections::HashMap, time::Duration};
@@ -76,6 +77,53 @@ fn allowed_args(args: &[String]) -> bool {
     }
 }
 
+// The server, manager and their helpers act for the desktop; started from a terminal or an
+// `ssh -X` login they would offer a prompt nobody sees. Only the GUI, tray and queries run freely.
+fn service_only(args: &[String]) -> bool {
+    matches!(
+        args.first().map(String::as_str),
+        Some("--service" | "--server" | "--cm" | "--wayland-display-probe" | "--check-hwcodec-config")
+    )
+}
+
+fn in_service_cgroup(cgroups: &str) -> bool {
+    // Only root can place a process in the system slice; a user manager's unit of the same name
+    // lives under user.slice.
+    const UNIT: &str = "/system.slice/crosswall-support.service";
+    cgroups.lines().any(|line| {
+        let path = line.splitn(3, ':').nth(2).unwrap_or_default();
+        path == UNIT || path.starts_with(&format!("{UNIT}/"))
+    })
+}
+
+/// The pre-login grace for one pending request. Short, because the single slot is held meanwhile.
+pub fn login_grace(default: Duration) -> Duration {
+    if enabled() {
+        Duration::from_secs(60).min(default)
+    } else {
+        default
+    }
+}
+
+/// Resolves when an attended session's desktop is gone; never without one.
+pub async fn lost(lost: &mut Option<tokio::sync::oneshot::Receiver<()>>) {
+    match lost {
+        Some(rx) => {
+            let _ = rx.await;
+        }
+        None => std::future::pending().await,
+    }
+}
+
+/// Stops the presence check when the connection ends normally.
+pub struct Watchdog(tokio::task::JoinHandle<()>);
+
+impl Drop for Watchdog {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
 fn settings(host: &str, key: String) -> HashMap<String, String> {
     let mut map = HashMap::from([
         ("custom-rendezvous-server".into(), format!("{host}:21116")),
@@ -92,6 +140,8 @@ fn settings(host: &str, key: String) -> HashMap<String, String> {
         ("allow-drm-capture".into(), "Y".into()),
         ("enable-keyboard".into(), "Y".into()),
         ("force-always-relay".into(), "Y".into()),
+        // UDP rendezvous messages are not signed by the pinned key; TCP requires the exchange.
+        ("disable-udp".into(), "Y".into()),
     ]);
     for name in [
         "direct-server",
@@ -128,8 +178,15 @@ pub fn init() {
     if !enabled() {
         return;
     }
-    if !allowed_args(&std::env::args().skip(1).collect::<Vec<_>>()) {
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if !allowed_args(&args) {
         eprintln!("Command unavailable in Crosswall Support");
+        std::process::exit(2);
+    }
+    if service_only(&args)
+        && !in_service_cgroup(&std::fs::read_to_string("/proc/self/cgroup").unwrap_or_default())
+    {
+        eprintln!("Crosswall Support runs this only under its system service");
         std::process::exit(2);
     }
     let Some(key) = provisioned_key() else {
@@ -315,6 +372,28 @@ impl Attended {
     pub async fn present(&self) -> bool {
         Self::active().await.as_ref() == Some(&self.session)
     }
+
+    /// Checks presence every 500 ms on its own task. On loss it tells the connection to close; if
+    /// the connection has not ended a second later (a stalled send), it ends this server process,
+    /// which the service restarts without any grant.
+    pub fn watch(&self) -> (Watchdog, tokio::sync::oneshot::Receiver<()>) {
+        let session = self.session.clone();
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let task = tokio::spawn(async move {
+            let mut tick = tokio::time::interval(Duration::from_millis(500));
+            loop {
+                tick.tick().await;
+                if Self::active().await.as_ref() != Some(&session) {
+                    break;
+                }
+            }
+            let _ = tx.send(());
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            log::warn!("Attended support ended but the connection did not close; exiting");
+            std::process::exit(0);
+        });
+        (Watchdog(task), rx)
+    }
 }
 
 #[cfg(test)]
@@ -350,6 +429,34 @@ mod tests {
         ] {
             assert!(!allowed_args(&[flag.into(), "value".into()]));
         }
+    }
+
+    #[test]
+    fn helpers_run_only_in_the_service_cgroup() {
+        let service = "0::/system.slice/crosswall-support.service\n";
+        assert!(in_service_cgroup(service));
+        assert!(in_service_cgroup("0::/system.slice/crosswall-support.service/sub\n"));
+        for other in [
+            "0::/user.slice/user-1000.slice/session-3.scope\n",
+            "0::/system.slice/rustdesk.service\n",
+            "0::/system.slice/crosswall-support.service.bak\n",
+            "0::/user.slice/user-1000.slice/user@1000.service/app.slice/crosswall-support.service\n",
+            "",
+        ] {
+            assert!(!in_service_cgroup(other), "{other}");
+        }
+        for flag in ["--service", "--server", "--cm", "--wayland-display-probe"] {
+            assert!(service_only(&[flag.into()]));
+        }
+        for flag in ["--tray", "--get-id", "--version"] {
+            assert!(!service_only(&[flag.into()]));
+        }
+        assert!(!service_only(&[]));
+    }
+
+    #[test]
+    fn rendezvous_is_tcp_only() {
+        assert_eq!(settings("support.invalid", "k".into())["disable-udp"], "Y");
     }
 
     #[test]

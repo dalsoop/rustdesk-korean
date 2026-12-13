@@ -337,5 +337,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("fork_source", "Source code"),
         ("fork_notice", "Modified by GUJO on 2026-12-13: Korean input and branding. Based on RustDesk; not made or endorsed by the RustDesk project. Distributed under GNU AGPL-3.0 without warranty."),
         ("crosswall_notice", "Crosswall Support is a modified build of RustDesk, changed on 2026-12-13 for attended remote support on managed Linux desktops. Not made or endorsed by the RustDesk project. Distributed under GNU AGPL-3.0 without warranty."),
+        ("crosswall_requester_id", "Requester ID (unverified)"),
+        ("crosswall_prompt_warning", "Accept only if you asked for help and Crosswall support is on the phone with you now. Crosswall never calls first to ask you to accept."),
     ].iter().cloned().collect();
 }
