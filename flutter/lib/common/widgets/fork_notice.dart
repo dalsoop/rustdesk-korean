@@ -2,20 +2,22 @@
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/crosswall.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 // A remote host is untrusted. Only offer a release tag on this fork's fixed origin,
 // and never open it without an explicit tap.
 bool offerPeerSource(dynamic text) {
-  const prefix = '[GUJO Rustdesk · automated AGPL-3.0 source notice] ';
-  if (text is! String || !text.startsWith(prefix)) return false;
-  final source = text.substring(prefix.length);
+  if (text is! String) return false;
+  final name = sourceNoticeName(text);
+  if (name == null) return false;
+  final source = text.substring('[$name · automated AGPL-3.0 source notice] '.length);
   if (!RegExp(
           r'^https://github\.com/dalsoop/rustdesk-korean/tree/\d{1,4}\.\d{1,4}\.\d{1,4}-ko\.\d{1,2}$')
       .hasMatch(source)) return false;
   BotToast.showSimpleNotification(
-    title: 'GUJO Rustdesk · ${translate('fork_source')} · AGPL-3.0',
+    title: '$name · ${translate('fork_source')} · AGPL-3.0',
     subTitle: source.split('/').last,
     duration: const Duration(seconds: 10),
     onTap: () => launchUrl(Uri.parse(source)),
@@ -45,7 +47,7 @@ class ForkNotice extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(translate('fork_notice')),
+        Text(translate(isCrosswallSupport ? 'crosswall_notice' : 'fork_notice')),
         TextButton.icon(
           icon: const Icon(Icons.code),
           label:

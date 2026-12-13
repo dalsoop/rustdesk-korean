@@ -118,6 +118,11 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
   gtk_window_set_decorated(window, FALSE);
+#ifdef CROSSWALL_SUPPORT
+  const char* title = "Crosswall Support";
+  gtk_window_set_icon_name(window, "crosswall-support");
+#else
+  const char* title = "GUJO Rustdesk";
   // try setting icon for rustdesk, which uses the system cache
   GtkIconTheme* theme = gtk_icon_theme_get_default();
   gint icons[4] = {256, 128, 64, 32};
@@ -127,6 +132,7 @@ static void my_application_activate(GApplication* application) {
       gtk_window_set_icon(window, icon);
     }
   }
+#endif
   // Use a header bar when running in GNOME as this is the common style used
   // by applications and is the setup most users will be using (e.g. Ubuntu
   // desktop).
@@ -148,11 +154,11 @@ static void my_application_activate(GApplication* application) {
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "GUJO Rustdesk");
+    gtk_header_bar_set_title(header_bar, title);
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
-    gtk_window_set_title(window, "GUJO Rustdesk");
+    gtk_window_set_title(window, title);
   }
 
   // auto bdw = bitsdojo_window_from(window); // <--- add this line

@@ -24,6 +24,7 @@ use std::{
 pub const APP_NAME: &str = "RustDeskPublic";
 // Only for user-facing text. APP_NAME remains the configuration and IPC namespace.
 pub fn display_name() -> String {
+    if crate::crosswall::enabled() { return crate::crosswall::DISPLAY.to_owned(); }
     let app = crate::get_app_name();
     if is_public() || (!cfg!(target_os = "macos") && app == "RustDesk") {
         "GUJO Rustdesk".to_owned()
@@ -39,7 +40,8 @@ pub fn source_notice() -> base::message_proto::Message {
     let url = crate::fork_update::source_url(crate::VERSION, crate::fork_update::current_ko_release());
     let mut misc = Misc::new();
     misc.set_chat_message(ChatMessage {
-        text: format!("[GUJO Rustdesk · automated AGPL-3.0 source notice] {url}"),
+        text: format!("[{} · automated AGPL-3.0 source notice] {url}",
+            if crate::crosswall::enabled() { crate::crosswall::DISPLAY } else { "GUJO Rustdesk" }),
         ..Default::default()
     });
     let mut msg = Message::new();

@@ -10,7 +10,10 @@ the public RustDesk server, and from ko.23 also incoming from the tailnet; from 
 RustDesk ID, through the same per-Mac whitelist). Users: the owner's Macs, the office Linux server, the owner's Android phone,
 the Windows machines that receive (set up by hand with upstream's options, docs/operations.md).
 Releases are public GitHub prereleases/releases; from ko.24 macOS builds may also ship as internal
-builds installed only on the owner's and the company's Macs. Nobody outside those devices is a target.
+builds installed only on the owner's and the company's Macs. From ko.31 a third, Linux-only flavor
+"Crosswall Support" (`RUSTDESK_FLAVOR=crosswall`, docs/crosswall-support.md) is an attended,
+incoming-only support endpoint on managed hospital Linux desktops, shipped privately, never through
+GitHub releases. Nobody outside those devices is a target.
 Nothing goes back upstream; upstream changes are merged in. Everything below this fork section,
 from "# RustDesk Guide" on, is upstream's guide and stays byte-identical to upstream.
 

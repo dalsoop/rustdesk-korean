@@ -702,6 +702,7 @@ impl Drop for CheckTestNatType {
 }
 
 pub fn test_nat_type() {
+    if crate::crosswall::enabled() { return; }
     test_ipv6_sync();
     use std::sync::atomic::{AtomicBool, Ordering};
     std::thread::spawn(move || {
@@ -1182,6 +1183,7 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
 // Korean fork: use only the public fork's stable GitHub release.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
+    if crate::crosswall::enabled() { return Ok(()); }
     let url = crate::fork_update::LATEST_RELEASE_API_URL;
     let get = |client: reqwest::Client| {
         client.get(url).header(reqwest::header::USER_AGENT, "rustdesk-korean")
@@ -2515,6 +2517,7 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
+    if crate::crosswall::enabled() { return; }
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2613,6 +2616,7 @@ pub fn get_dst_align_rgba() -> usize {
 }
 
 pub fn read_custom_client(config: &str) {
+    if crate::crosswall::enabled() { return; }
     let Ok(data) = decode64(config) else {
         log::error!("Failed to decode custom client config");
         return;
@@ -2808,6 +2812,7 @@ async fn test_bind_ipv6() -> ResultType<SocketAddr> {
 }
 
 pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
+    if crate::crosswall::enabled() { return None; }
     {
         // One look and one claim of the minute, under one lock: two connections arriving
         // together would otherwise both find it over and both probe.

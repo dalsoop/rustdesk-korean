@@ -44,6 +44,8 @@ fn finish_macos_update(result: hbb_common::ResultType<()>) -> Option<CoreMainAct
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn core_main() -> Option<CoreMainAction> {
     crate::public_flavor::init();
+    #[cfg(target_os = "linux")]
+    crate::crosswall::init();
     // Before global_init: with drm its is_x11() can read Config (allow-drm-capture), and Config
     // loads from a path named after the custom client's app name. global_init's first two steps
     // run first, for the custom client: its signature check uses libsodium, and the probe child
@@ -404,7 +406,7 @@ pub fn core_main() -> Option<CoreMainAction> {
                 hbb_common::allow_err!(crate::platform::check_autostart_config());
                 std::process::Command::new("pkill")
                     .arg("-f")
-                    .arg(&format!("{} --tray", crate::get_app_name().to_lowercase()))
+                    .arg(&format!("{} --tray", crate::crosswall::binary_name()))
                     .status()
                     .ok();
                 hbb_common::allow_err!(crate::run_me(vec!["--tray"]));

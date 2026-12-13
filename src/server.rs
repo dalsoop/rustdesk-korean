@@ -411,6 +411,9 @@ async fn create_relay_connection_(
     }
     // The proxy's address family does not constrain the relay target.
     let relay_server = crate::check_port(relay_server, RELAY_PORT);
+    if !crate::crosswall::relay_allowed(&relay_server, secure) {
+        bail!("Expected the configured secure relay");
+    }
     let use_ws_proxy = Config::is_proxy() && is_ws_endpoint(&check_ws(&relay_server));
     let mut stream = socket_client::connect_tcp(
         socket_client::ipv4_to_ipv6(relay_server, ipv4 || use_ws_proxy),

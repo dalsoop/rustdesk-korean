@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    # First start belongs to provisioning, not to package installation.
+    if [ -n "${2:-}" ]; then
+        systemctl try-restart crosswall-support.service
+    fi
+fi

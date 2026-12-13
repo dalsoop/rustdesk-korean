@@ -777,6 +777,47 @@ def assert_staged_binary_is_drm():
             'the cargo line that produced it is missing the feature: --features ...,drm,drm-wake')
 
 
+CROSSWALL_DRMTAP_MARKER = b'/usr/lib/crosswall-support/libdrmtap.so.0'
+
+
+def build_crosswall_deb(args, parser):
+    """Korean fork: the Linux-only Crosswall Support deb (docs/crosswall-support.md). The package
+    owns its own paths, unit and identity; res/crosswall/deb.py assembles it from the Flutter bundle."""
+    if windows or osx or get_deb_arch() != 'amd64':
+        parser.error('RUSTDESK_FLAVOR=crosswall builds only the Linux x86_64 deb')
+    if not args.flutter or args.package or args.portable or args.no_drm:
+        parser.error('RUSTDESK_FLAVOR=crosswall needs --flutter and DRM, without --package or --portable')
+    features = get_features(args)
+    if not {'flutter', 'drm', 'drm-wake'} <= set(features):
+        parser.error(f'RUSTDESK_FLAVOR=crosswall needs flutter, drm and drm-wake, got {features}')
+    ko = get_ko_release()
+    if ko is None:
+        parser.error('RUSTDESK_FLAVOR=crosswall needs a ko build number in flutter/pubspec.yaml')
+    version = get_version()
+    if not args.skip_cargo:
+        system2(f'cargo build --locked --features {",".join(features)} --lib --release')
+        ffi_bindgen_function_refactor()
+    os.chdir('flutter')
+    system2('flutter build linux --release')
+    os.chdir('..')
+    bundle = Path(flutter_build_dir_2)
+    lib = bundle / 'lib' / 'librustdesk.so'
+    # Under --skip-cargo the bundle holds whatever was built: assert the product, not the request.
+    host = os.environ.get('CROSSWALL_RD_HOST', '').encode()
+    if not host:
+        parser.error('RUSTDESK_FLAVOR=crosswall needs CROSSWALL_RD_HOST, as for build.rs')
+    for marker in (CROSSWALL_DRMTAP_MARKER, DRMTAP_WAKE_MARKER, host):
+        if not _carries_drmtap_marker(str(lib), marker):
+            raise Exception(f'{lib} lacks {marker.decode()}: not a crosswall drm build')
+    if _carries_drmtap_marker(str(lib), DRMTAP_DLOPEN_MARKER):
+        raise Exception(f'{lib} still names {DRMTAP_DLOPEN_MARKER.decode()}')
+    so = build_libdrmtap_so()
+    assert_so_satisfies_the_runtime_abi_gate(so)
+    sys.path.insert(0, str(Path(REPO_ROOT) / 'res' / 'crosswall'))
+    import deb as crosswall_deb
+    crosswall_deb.package(bundle, Path(so), version, ko)
+
+
 def build_deb_from_folder(version, binary_folder):
     os.chdir('flutter')
     system2('mkdir -p tmpdeb/usr/bin/')
@@ -853,8 +894,8 @@ def build_deb_from_folder(version, binary_folder):
 # same variable in build.rs; Xcode gets the app identity from Flavor.xcconfig, which
 # Runner/Configs/AppInfo.xcconfig includes when it exists.
 RUSTDESK_FLAVOR = os.environ.get('RUSTDESK_FLAVOR', '')
-if RUSTDESK_FLAVOR not in ('', 'public'):
-    raise Exception(f'Unknown RUSTDESK_FLAVOR {RUSTDESK_FLAVOR!r}; expected "public" or unset')
+if RUSTDESK_FLAVOR not in ('', 'public', 'crosswall'):
+    raise Exception(f'Unknown RUSTDESK_FLAVOR {RUSTDESK_FLAVOR!r}; expected "public", "crosswall" or unset')
 MACOS_FLAVOR_XCCONFIG = os.path.join(REPO_ROOT, 'flutter', 'macos', 'Runner', 'Configs', 'Flavor.xcconfig')
 PUBLIC_APP_NAME = 'RustDeskPublic'
 PUBLIC_FLAVOR_XCCONFIG = f'''PRODUCT_NAME = {PUBLIC_APP_NAME}
@@ -1005,6 +1046,9 @@ def main():
             feats = ','.join(get_features(args))
         print(feats)
         return
+
+    if RUSTDESK_FLAVOR == 'crosswall':
+        return build_crosswall_deb(args, parser)
 
     if os.path.exists(exe_path):
         os.unlink(exe_path)

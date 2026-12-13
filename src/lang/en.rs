@@ -336,5 +336,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("public_incoming_no_tailscale_tip", "Other devices can connect to this Mac only through Tailscale. Install Tailscale on this Mac to receive connections from devices in your tailnet."),
         ("fork_source", "Source code"),
         ("fork_notice", "Modified by GUJO on 2026-12-13: Korean input and branding. Based on RustDesk; not made or endorsed by the RustDesk project. Distributed under GNU AGPL-3.0 without warranty."),
+        ("crosswall_notice", "Crosswall Support is a modified build of RustDesk, changed on 2026-12-13 for attended remote support on managed Linux desktops. Not made or endorsed by the RustDesk project. Distributed under GNU AGPL-3.0 without warranty."),
     ].iter().cloned().collect();
 }

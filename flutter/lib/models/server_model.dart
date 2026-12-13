@@ -177,6 +177,10 @@ class ServerModel with ChangeNotifier {
         }
       }
 
+      if (isCrosswallSupport) {
+        if (desktopType == DesktopType.main) await fetchID();
+        return;
+      }
       updatePasswordModel();
     }
 
@@ -589,7 +593,7 @@ class ServerModel with ChangeNotifier {
       if (!hideCm) windowOnTop(null);
     });
     // Only do the hidden task when on Desktop.
-    if (client.authorized && isDesktop) {
+    if (client.authorized && isDesktop && !isCrosswallSupport) {
       cmHiddenTimer = Timer(const Duration(seconds: 3), () {
         if (!hideCm) windowManager.minimize();
         cmHiddenTimer = null;

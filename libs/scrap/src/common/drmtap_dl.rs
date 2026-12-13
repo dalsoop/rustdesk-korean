@@ -289,7 +289,11 @@ fn abi_accepted(major: c_int, minor: c_int, patch: c_int) -> bool {
 impl DrmtapLib {
     fn load() -> Option<Self> {
         // Absolute path FIRST: the deb bundles the .so privately under /usr/lib/rustdesk and does NOT register that dir with ld.so.
-        const INSTALLED: &str = "/usr/lib/rustdesk/libdrmtap.so.0";
+        let installed = if option_env!("RUSTDESK_FLAVOR") == Some("crosswall") {
+            "/usr/lib/crosswall-support/libdrmtap.so.0"
+        } else {
+            "/usr/lib/rustdesk/libdrmtap.so.0"
+        };
         // Bare sonames exist so an unpackaged development build can load a locally built .so from
         // the normal ld.so search path. They are NOT offered when running as root: this is the one
         // place where which file happens to be on the load path decides what gets mapped into the
@@ -299,9 +303,9 @@ impl DrmtapLib {
         const DEV_ONLY: [&str; 2] = ["libdrmtap.so.0", "libdrmtap.so"];
         let is_root = unsafe { hbb_common::libc::geteuid() } == 0;
         let candidates: Vec<&str> = if is_root {
-            vec![INSTALLED]
+            vec![installed]
         } else {
-            std::iter::once(INSTALLED).chain(DEV_ONLY).collect()
+            std::iter::once(installed).chain(DEV_ONLY).collect()
         };
         unsafe {
             let mut errs = Vec::new();

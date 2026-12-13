@@ -433,7 +433,7 @@ impl Client {
         (i32, String),
         bool,
     )> {
-        if config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await {
+        if crate::crosswall::enabled() || (config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await) {
             bail!("Incoming only mode");
         }
         // to-do: remember the port for each peer, so that we can retry easier

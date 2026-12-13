@@ -594,6 +594,13 @@ impl Connection<'_> {
         #[cfg(target_os = "android")]
         let control_permissions = None;
         let _raii_id = raii::ConnectionID::new(id);
+        // Korean fork: reserve one encrypted, attended desktop. Server claims may not
+        // widen the local permission ceiling, even on a trusted rendezvous server.
+        let attended = if crate::crosswall::enabled() {
+            if !stream.is_secured() || control_permissions.is_some() { return (None, None); }
+            let Some(guard) = crate::crosswall::Attended::reserve().await else { return (None, None); };
+            Some(guard)
+        } else { None };
         let _raii_control_permissions_id =
             raii::ControlPermissionsID::new(id, &control_permissions);
         let salt = Config::get_effective_permanent_password_salt();
@@ -811,6 +818,9 @@ impl Connection<'_> {
                 Some(data) = rx_from_cm.recv() => {
                     match data {
                         ipc::Data::Authorize => {
+                            if let Some(guard) = &attended {
+                                if conn.tx_to_cm.is_closed() || !guard.present().await { break; }
+                            }
                             conn.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::Click);
                             conn.trusted_device = None;
                             conn.require_2fa.take();
@@ -860,6 +870,7 @@ impl Connection<'_> {
                             conn.chat_unanswered = false;
                         }
                         ipc::Data::SwitchPermission{name, enabled} => {
+                            if crate::crosswall::enabled() { continue; }
                             log::info!("Change permission {} -> {}", name, enabled);
                             // Android broadcasts these to every connection; only remote sessions use them.
                             if (&name == "keyboard" || &name == "clipboard") && !conn.is_remote() {
@@ -1251,6 +1262,12 @@ impl Connection<'_> {
                     }
                 }
                 _ = second_timer.tick() => {
+                    if let Some(guard) = &attended {
+                        if conn.tx_to_cm.is_closed() || !guard.present().await {
+                            conn.on_close("Attended support ended", true).await;
+                            break;
+                        }
+                    }
                     #[cfg(windows)]
                     conn.portable_check();
                     #[cfg(windows)]
@@ -1950,6 +1967,9 @@ impl Connection<'_> {
     // Returns whether this connection should be kept alive.
     // `true` does not necessarily mean authorization succeeded (e.g. REQUIRE_2FA case).
     async fn send_logon_response_and_keep_alive(&mut self) -> bool {
+        if crate::crosswall::enabled() && self.conn_audit_primary_auth != ConnAuditPrimaryAuth::Click {
+            return false;
+        }
         if self.authorized {
             return true;
         }
@@ -3065,6 +3085,9 @@ impl Connection<'_> {
         }
         // After handling CloseReason messages, proceed to process other message types
         if let Some(message::Union::LoginRequest(lr)) = msg.union {
+            if crate::crosswall::enabled() && (lr.union.is_some() || lr.username != Config::get_id()) {
+                return false;
+            }
             if !self.check_login_scope(&lr).await {
                 return false;
             }
@@ -3306,6 +3329,7 @@ impl Connection<'_> {
                 }
             }
         } else if let Some(message::Union::SwitchSidesResponse(_s)) = msg.union {
+            if crate::crosswall::enabled() { return false; }
             #[cfg(feature = "flutter")]
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             if let Some(lr) = _s.lr.clone().take() {

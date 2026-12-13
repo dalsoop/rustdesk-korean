@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/common/crosswall.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/desktop/widgets/refresh_wrapper.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
@@ -2254,6 +2255,7 @@ setEnvTerminalAdmin() {
 
 // uri link handler
 bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
+  if (isCrosswallSupport) return false;
   List<String>? args;
   if (cmdArgs != null && cmdArgs.isNotEmpty) {
     args = cmdArgs;
@@ -3064,7 +3066,12 @@ int versionCmp(String v1, String v2) {
 /// Its internal app name stays RustDeskPublic (config folder, socket, logs).
 const String kPublicAppDisplayName = 'GUJO Rustdesk';
 
+// Korean fork: use the core's identity, not an environment variable or a saved setting.
+final isCrosswallSupport =
+    isCrosswallAppName(bind.mainGetAppNameSync(), linux: isLinux);
+
 String get forkDisplayName {
+  if (isCrosswallSupport) return kCrosswallDisplayName;
   final internal = bind.mainGetAppNameSync();
   if ((isMacOS && bind.mainIsPublicFlavor()) ||
       ((isWindows || isLinux || isAndroid) && internal == 'RustDesk')) {

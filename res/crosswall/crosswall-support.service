@@ -1,0 +1,17 @@
+[Unit]
+Description=Crosswall Support
+After=network.target systemd-user-sessions.service
+ConditionPathExists=/etc/crosswall-support/server.pub
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/crosswall-support --service
+KillMode=control-group
+TimeoutStopSec=30
+LimitNOFILE=100000
+RuntimeDirectory=crosswall-support
+RuntimeDirectoryMode=0755
+Environment="PULSE_LATENCY_MSEC=60" "PIPEWIRE_LATENCY=1024/48000"
+
+[Install]
+WantedBy=multi-user.target

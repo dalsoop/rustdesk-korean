@@ -1,0 +1,380 @@
+//! Korean fork: Linux attended endpoint. A server pin authenticates the deployment,
+//! not an operator. Only a click in the active desktop can admit one remote desktop.
+use hbb_common::{config, log, tokio};
+use sha2::{Digest, Sha256};
+use std::{collections::HashMap, time::Duration};
+
+pub const DISPLAY: &str = "Crosswall Support";
+const HOST: &str = match option_env!("CROSSWALL_RD_HOST") {
+    Some(host) => host,
+    None => "",
+};
+
+#[inline]
+pub fn enabled() -> bool {
+    option_env!("RUSTDESK_BUILD_FLAVOR") == Some("crosswall")
+}
+
+#[cfg(target_os = "linux")]
+pub fn binary_name() -> String {
+    if enabled() {
+        "crosswall-support".into()
+    } else {
+        crate::get_app_name().to_lowercase()
+    }
+}
+
+fn valid_pin(key: &str, digest: &str) -> bool {
+    crate::decode64(key)
+        .is_ok_and(|bytes| bytes.len() == 32 && hex::encode(Sha256::digest(bytes)) == digest)
+}
+
+#[cfg(target_os = "linux")]
+fn provisioned_key() -> Option<String> {
+    use std::{
+        fs,
+        io::Read,
+        os::unix::fs::{MetadataExt, OpenOptionsExt},
+    };
+    let dir = "/etc/crosswall-support";
+    let parent = fs::symlink_metadata(dir).ok()?;
+    if !parent.is_dir() || parent.uid() != 0 || parent.mode() & 0o022 != 0 {
+        return None;
+    }
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(hbb_common::libc::O_NOFOLLOW | hbb_common::libc::O_NONBLOCK)
+        .open(format!("{dir}/server.pub"))
+        .ok()?;
+    let meta = file.metadata().ok()?;
+    if !meta.is_file() || meta.uid() != 0 || meta.mode() & 0o022 != 0 || meta.len() > 128 {
+        return None;
+    }
+    let mut value = String::new();
+    file.take(129).read_to_string(&mut value).ok()?;
+    let key = value.trim();
+    valid_pin(key, option_env!("CROSSWALL_RD_SHA256")?).then(|| key.to_owned())
+}
+
+fn allowed_args(args: &[String]) -> bool {
+    match args {
+        [] => true,
+        [flag] => matches!(
+            flag.as_str(),
+            "--service"
+                | "--server"
+                | "--tray"
+                | "--cm"
+                | "--get-id"
+                | "--version"
+                | "--build-date"
+                | "--check-hwcodec-config"
+                | "--wayland-display-probe"
+        ),
+        [flag, session] => flag == "--server" && session.starts_with("--logind-session="),
+        _ => false,
+    }
+}
+
+fn settings(host: &str, key: String) -> HashMap<String, String> {
+    let mut map = HashMap::from([
+        ("custom-rendezvous-server".into(), format!("{host}:21116")),
+        ("relay-server".into(), format!("{host}:21117")),
+        ("key".into(), key),
+        ("api-server".into(), String::new()),
+        ("whitelist".into(), String::new()),
+        ("access-mode".into(), "custom".into()),
+        ("approve-mode".into(), "click".into()),
+        (
+            "verification-method".into(),
+            "use-temporary-password".into(),
+        ),
+        ("allow-drm-capture".into(), "Y".into()),
+        ("enable-keyboard".into(), "Y".into()),
+        ("force-always-relay".into(), "Y".into()),
+    ]);
+    for name in [
+        "direct-server",
+        "allow-websocket",
+        "enable-lan-discovery",
+        "allow-hide-cm",
+        "allow-logon-screen-password",
+        "allow-remote-config-modification",
+        "allow-auto-update",
+        "enable-file-transfer",
+        "enable-clipboard",
+        "enable-audio",
+        "enable-camera",
+        "enable-terminal",
+        "enable-tunnel",
+        "enable-remote-printer",
+        "enable-remote-restart",
+        "enable-record-session",
+        "enable-block-input",
+        "enable-privacy-mode",
+        "enable-perm-change-in-accept-window",
+        "enable-trusted-devices",
+        "allow-auto-record-incoming",
+        "allow-deep-link-password",
+        "allow-deep-link-server-settings",
+    ] {
+        map.insert(name.into(), "N".into());
+    }
+    map
+}
+
+#[cfg(target_os = "linux")]
+pub fn init() {
+    if !enabled() {
+        return;
+    }
+    if !allowed_args(&std::env::args().skip(1).collect::<Vec<_>>()) {
+        eprintln!("Command unavailable in Crosswall Support");
+        std::process::exit(2);
+    }
+    let Some(key) = provisioned_key() else {
+        eprintln!("Crosswall Support requires a matching, administrator-provisioned server pin");
+        std::process::exit(78);
+    };
+    *config::APP_NAME.write().unwrap() = "CrosswallSupport".into();
+    *config::EXE_RENDEZVOUS_SERVER.write().unwrap() = format!("{HOST}:21116");
+    config::OVERWRITE_SETTINGS
+        .write()
+        .unwrap()
+        .extend(settings(HOST, key));
+    config::OVERWRITE_LOCAL_SETTINGS.write().unwrap().extend(
+        [
+            "enable-check-update",
+            "allow-remote-cm-modification",
+            "enable-webrtc",
+            "enable-tcp-punch",
+            "enable-udp-punch",
+            "enable-ipv6-punch",
+            "allow-sync-clipboard-between-sessions",
+        ]
+        .map(|k| (k.into(), "N".into())),
+    );
+    config::BUILTIN_SETTINGS.write().unwrap().extend(
+        [
+            ("disable-change-permanent-password", "Y"),
+            ("disable-change-id", "Y"),
+            ("allow-logon-screen-password", "N"),
+            ("allow-deep-link-password", "N"),
+            ("allow-deep-link-server-settings", "N"),
+            ("allow-remote-config-modification", "N"),
+            ("register-device", "N"),
+        ]
+        .map(|(k, v)| (k.into(), v.into())),
+    );
+    if std::env::args().nth(1).as_deref() == Some("--service")
+        && unsafe { hbb_common::libc::geteuid() } == 0
+    {
+        std::thread::spawn(publish_id);
+    }
+    config::HARD_SETTINGS.write().unwrap().extend(
+        [
+            ("conn-type", "incoming"),
+            ("disable-settings", "Y"),
+            ("disable-account", "Y"),
+            ("disable-ab", "Y"),
+            ("disable-tcp-listen", "Y"),
+            ("disable-installation", "Y"),
+        ]
+        .map(|(k, v)| (k.into(), v.into())),
+    );
+}
+
+fn valid_id(id: &str) -> bool {
+    (6..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit())
+}
+
+// The device agent reads the support ID here and never runs this binary: `--get-id` answers
+// for the caller's own uid. systemd owns the directory (RuntimeDirectory=, 0755 root) and
+// removes it when the service stops. The ID is a routing hint, never an access grant.
+#[cfg(target_os = "linux")]
+fn publish_id() {
+    use std::{
+        fs,
+        io::Write,
+        os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
+    };
+    const DIR: &str = "/run/crosswall-support";
+    let mut last = String::new();
+    loop {
+        // Never generate here: the ID belongs to the server that registers it.
+        let id = config::Config::get_id_or(String::new());
+        let dir_ok = fs::symlink_metadata(DIR)
+            .is_ok_and(|m| m.is_dir() && m.uid() == 0 && m.mode() & 0o022 == 0);
+        if id != last && valid_id(&id) && dir_ok {
+            let tmp = format!("{DIR}/.id.tmp");
+            let _ = fs::remove_file(&tmp);
+            let written = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o644)
+                .custom_flags(hbb_common::libc::O_NOFOLLOW)
+                .open(&tmp)
+                .and_then(|mut f| {
+                    f.set_permissions(fs::Permissions::from_mode(0o644))?;
+                    f.write_all(format!("{id}\n").as_bytes())?;
+                    f.sync_all()
+                })
+                .and_then(|_| fs::rename(&tmp, format!("{DIR}/id")));
+            match written {
+                Ok(()) => last = id,
+                Err(err) => log::warn!("Failed to publish the support ID: {err}"),
+            }
+        }
+        std::thread::sleep(Duration::from_secs(5));
+    }
+}
+
+pub fn relay_allowed(server: &str, secure: bool) -> bool {
+    !enabled() || (secure && server == format!("{HOST}:21117"))
+}
+
+fn unlocked(props: &str, uid: u32) -> bool {
+    let has = |field: &str| props.lines().any(|line| line == field);
+    uid != 0
+        && has(&format!("User={uid}"))
+        && has("Active=yes")
+        && has("Remote=no")
+        && has("LockedHint=no")
+        && has("Class=user")
+        && (has("Type=wayland") || has("Type=x11"))
+}
+
+#[cfg(target_os = "linux")]
+async fn desktop() -> Option<String> {
+    async fn query(args: &[&str]) -> Option<String> {
+        let out = tokio::process::Command::new("/usr/bin/loginctl")
+            .args(args)
+            .env_clear()
+            .kill_on_drop(true)
+            .output()
+            .await
+            .ok()?;
+        if !out.status.success() {
+            return None;
+        }
+        String::from_utf8(out.stdout).ok()
+    }
+    let sid = query(&["show-seat", "seat0", "-p", "ActiveSession", "--value"]).await?;
+    let sid = sid.trim();
+    if sid.is_empty() || !sid.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return None;
+    }
+    let props = query(&[
+        "show-session",
+        sid,
+        "-p",
+        "User",
+        "-p",
+        "Active",
+        "-p",
+        "Remote",
+        "-p",
+        "LockedHint",
+        "-p",
+        "Class",
+        "-p",
+        "Type",
+    ])
+    .await?;
+    let uid = unsafe { hbb_common::libc::geteuid() };
+    unlocked(&props, uid).then(|| sid.to_owned())
+}
+
+// The guard covers the pending prompt too: a current controller must not be able to
+// approve another connection. No reconnect grace, unattended mode or ticket fallback.
+pub struct Attended {
+    _slot: tokio::sync::SemaphorePermit<'static>,
+    session: String,
+}
+
+impl Attended {
+    pub async fn reserve() -> Option<Self> {
+        static SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+        let slot = SLOT.try_acquire().ok()?;
+        Some(Self {
+            _slot: slot,
+            session: Self::active().await?,
+        })
+    }
+
+    async fn active() -> Option<String> {
+        #[cfg(target_os = "linux")]
+        return tokio::time::timeout(Duration::from_secs(1), desktop())
+            .await
+            .ok()
+            .flatten();
+        #[cfg(not(target_os = "linux"))]
+        None
+    }
+
+    pub async fn present(&self) -> bool {
+        Self::active().await.as_ref() == Some(&self.session)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn attended_only() {
+        let options = settings("support.invalid", "example".into());
+        assert_eq!(options["approve-mode"], "click");
+        assert_eq!(options["verification-method"], "use-temporary-password");
+        assert_eq!(options["relay-server"], "support.invalid:21117");
+        assert_eq!(options["allow-drm-capture"], "Y");
+        for k in [
+            "direct-server",
+            "allow-logon-screen-password",
+            "enable-terminal",
+            "enable-tunnel",
+            "enable-clipboard",
+            "enable-file-transfer",
+            "allow-remote-config-modification",
+        ] {
+            assert_eq!(options[k], "N");
+        }
+        assert!(allowed_args(&["--get-id".into()]));
+        for flag in [
+            "--password",
+            "--config",
+            "--option",
+            "--connect",
+            "--import-config",
+            "--update",
+        ] {
+            assert!(!allowed_args(&[flag.into(), "value".into()]));
+        }
+    }
+
+    #[test]
+    fn published_id_is_digits_only() {
+        assert!(valid_id("123456789"));
+        for id in ["", "12345", "123456789012345678901", "12345678a", "123 456 789", "123456789\n"] {
+            assert!(!valid_id(id));
+        }
+    }
+
+    #[test]
+    fn pin_is_exact() {
+        let key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+        assert!(valid_pin(key, &hex::encode(Sha256::digest([0; 32]))));
+        assert!(!valid_pin(key, &hex::encode(Sha256::digest([1; 32]))));
+        assert!(!valid_pin("", &hex::encode(Sha256::digest([]))));
+    }
+
+    #[test]
+    fn only_an_unlocked_local_user_desktop() {
+        let props = "User=1000\nActive=yes\nRemote=no\nLockedHint=no\nClass=user\nType=wayland\n";
+        assert!(unlocked(props, 1000));
+        assert!(!unlocked(props, 1001));
+        for field in props.lines() {
+            assert!(!unlocked(&props.replace(field, ""), 1000));
+        }
+    }
+}

@@ -38,9 +38,11 @@ static void* dlopen_bundled_lib() {
 
 bool flutter_rustdesk_core_main() {
    void* librustdesk = dlopen_bundled_lib();
+#ifndef CROSSWALL_SUPPORT
    if (!librustdesk) {
       librustdesk = dlopen(RUSTDESK_LIB_PATH, RTLD_LAZY);
    }
+#endif
    if (!librustdesk) {
       fprintf(stderr,"Failed to load \"librustdesk.so\"\n");
       char* error;

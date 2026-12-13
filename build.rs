@@ -110,6 +110,19 @@ fn emit_ko_release() {
 // Korean fork: `RUSTDESK_FLAVOR=public` builds the "RustDesk Public" app, see src/public_flavor.rs.
 fn emit_flavor() {
     let flavor = std::env::var("RUSTDESK_FLAVOR").unwrap_or_default();
+    if flavor == "crosswall" {
+        assert_eq!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("linux"));
+        assert_eq!(std::env::var("CARGO_CFG_TARGET_ARCH").as_deref(), Ok("x86_64"));
+        assert!(std::env::var_os("CARGO_FEATURE_FLUTTER").is_some());
+        assert!(std::env::var_os("CARGO_FEATURE_DRM").is_some());
+        let host = std::env::var("CROSSWALL_RD_HOST").unwrap_or_default();
+        let pin = std::env::var("CROSSWALL_RD_SHA256").unwrap_or_default();
+        assert!(host.contains('.') && host.split('.').all(|part| !part.is_empty()
+            && part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')));
+        assert!(pin.len() == 64 && pin.bytes().all(|b| b.is_ascii_hexdigit()));
+    }
+    println!("cargo:rerun-if-env-changed=CROSSWALL_RD_HOST");
+    println!("cargo:rerun-if-env-changed=CROSSWALL_RD_SHA256");
     println!("cargo:rustc-env=RUSTDESK_BUILD_FLAVOR={}", flavor);
     println!("cargo:rerun-if-env-changed=RUSTDESK_FLAVOR");
 }

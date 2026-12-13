@@ -369,6 +369,7 @@ class FfiModel with ChangeNotifier {
         parent.target?.chatModel
             .receive(ChatModel.clientModeID, evt['text'] ?? '');
       } else if (name == 'chat_server_mode') {
+        if (isCrosswallSupport) return; // Never cover the local disconnect control.
         parent.target?.chatModel
             .receive(int.parse(evt['id'] as String), evt['text'] ?? '');
       } else if (name == 'terminal_response') {

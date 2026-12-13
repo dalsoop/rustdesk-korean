@@ -48,9 +48,25 @@ This file is written in English only.
 - The shown name "GUJO Rustdesk" must agree across packaging, Rust and Flutter:
   `RUSTDESK_DISPLAY_NAME` in `build.py`, `display_name()` in `src/public_flavor.rs`, and
   `kPublicAppDisplayName` in `flutter/lib/common.dart`. Preserve the release asset names.
-- `RUSTDESK_FLAVOR` accepts only unset or `public`; `build.py` fails on anything else.
+- `RUSTDESK_FLAVOR` accepts only unset, `public` or `crosswall`; `build.py` fails on anything else.
+- `crosswall` is Linux x86_64 only and MUST NOT change: core app name `CrosswallSupport`
+  (configuration and IPC namespace), binary, unit, desktop file, icon and package
+  `crosswall-support`, GTK ID `org.crosswall.Support`, paths `/usr/share/crosswall-support`
+  (bundle, `lib/librustdesk.so`), `/usr/lib/crosswall-support` (`libdrmtap.so.0`, also the dlopen
+  path in `libs/scrap/src/common/drmtap_dl.rs`), `/usr/bin/crosswall-support`,
+  `/etc/crosswall-support/server.pub`, `/run/crosswall-support/id`. The shown name
+  "Crosswall Support" agrees across `src/crosswall.rs` (`DISPLAY`), `flutter/lib/common/crosswall.dart`
+  and the GTK title in `flutter/linux/my_application.cc`. Flutter detects it only from the core's
+  app name (`isCrosswallSupport`), never from a setting, a `--dart-define` or the environment.
+  The rendezvous host and the SHA-256 of its public key are build inputs (`CROSSWALL_RD_HOST`,
+  `CROSSWALL_RD_SHA256`, set by the private CI); the build fails without them.
 
 ## Flavor gating
+
+- Crosswall-only behaviour MUST be gated by `crosswall::enabled()` (Rust, compile-time) or
+  `isCrosswallSupport` (Flutter). Its policy is fixed in `src/crosswall.rs` and only narrows
+  access: a crosswall gate never widens what the main or ranode app allows, and no setting, CLI
+  flag or server message reopens what it closes (docs/crosswall-support.md).
 
 - ranode-only behaviour MUST be gated by `public_flavor::is_public()` (Rust) or
   `bind.mainIsPublicFlavor()` (Flutter); a main-app build MUST run upstream's path unchanged.
@@ -77,7 +93,9 @@ tests (soft keyboard / Korean)" when their paths change; both must be green):
   a Mac.
 - Flutter: `flutter analyze` on the changed files (local) and `flutter test` on the fork tests
   (`soft_keyboard_input_utils_test`, `hangul_dubeolsik_test`, `korean_toggle_key_test`,
-  `tailscale_test`, `public_onprem_test`; CI).
+  `tailscale_test`, `public_onprem_test`, `crosswall_support_test`; CI).
+- Crosswall: `cargo test --lib -- crosswall` with `RUSTDESK_FLAVOR=crosswall` and the drm features
+  (upstream-mono job `rustdesk:crosswall-linux-x64` runs it before it builds the package).
 After merge, before release (CI on push to the default branch):
 
 - "flutter unit tests (soft keyboard / Korean)" is green when its paths changed. The Windows and

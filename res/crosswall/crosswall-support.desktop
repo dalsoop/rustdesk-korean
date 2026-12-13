@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Crosswall Support
+GenericName=Remote Desktop
+Exec=/usr/bin/crosswall-support
+Icon=crosswall-support
+Terminal=false
+Type=Application
+StartupNotify=true
+Categories=Network;RemoteAccess;GTK;
+StartupWMClass=crosswall-support

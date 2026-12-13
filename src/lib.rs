@@ -26,6 +26,7 @@ pub mod common;
 mod fork_update;
 mod fork_release;
 pub mod public_flavor;
+mod crosswall;
 #[cfg(not(any(target_os = "ios")))]
 pub mod ipc;
 #[cfg(not(any(
