@@ -34,7 +34,7 @@ rustdesk-korean/
 │   ├── crosswall/recipe/          → public, reproducible container build of the Crosswall deb from a tag
 │   └── release-notes/             → optional per-release notes (`1.5.5-ko.N.md`) the driver publishes
 ├── .github/workflows/
-│   ├── build-desktop-ko.yml       → manual only: the former Windows/Linux x64 release build (the pins reference)
+│   ├── build-desktop-ko.yml       → disabled: the former Windows/Linux x64 release build (the pins reference)
 │   ├── flutter-unit-test.yml      → 5 fork Flutter test files (Korean input, ranode) on push and PRs
 │   └── fork-rust-tests.yml        → fork Rust unit tests (Linux x64) on push and PRs
 ├── docs/

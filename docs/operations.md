@@ -72,10 +72,12 @@ cd flutter && flutter pub get && flutter analyze <changed files> && \
 ```
 
 CI runs the first line (`fork-rust-tests.yml`, Linux x64) and the Flutter tests
-(`flutter-unit-test.yml`) on pushes and on pull requests to the default branch. Upstream's "CI",
-"Full Flutter CI", "Flutter Nightly Build" and "Update webpki-roots" are disabled in the
-repository's Actions settings (`gh workflow enable <name> -R dalsoop/rustdesk-korean` undoes it);
-their files stay byte-identical to upstream.
+(`flutter-unit-test.yml`) on pushes and on pull requests to the default branch. These two are the
+only workflows enabled on the GitHub mirror. Every other workflow is disabled in the repository's
+Actions settings (`gh workflow enable <name> -R dalsoop/rustdesk-korean` undoes it): upstream's
+(their files stay byte-identical to upstream) and, since 2026-12-15, `build-desktop-ko.yml`, which
+stays as the reference of the toolchain pins. Nothing in a release depends on a GitHub workflow:
+builds come from GitLab jobs and the release guard reads only the tags the mirror delivers.
 
 
 ## Build the macOS apps
