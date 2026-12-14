@@ -11,7 +11,9 @@ flavors keep their own incoming policies; nothing here grants them an exception.
 
 Anyone can build the package from a public tag with `res/crosswall/recipe` (its README): containers
 pinned by digest, the inputs from a file the builder passes, the same steps as the fork owner's
-private CI release job, and the same deb bytes for the same tag and inputs on any machine.
+private CI release job, and the same deb bytes for the same tag and inputs on one build host (on
+another host only the order of mozjpeg's SIMD routines in `librustdesk.so` may differ; the recipe's
+README says why).
 
 Status: on-site consent (below) is what the build implements. Tickets are a design that the build
 denies until every part of "Enforcement prerequisites" exists.

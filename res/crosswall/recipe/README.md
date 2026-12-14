@@ -91,7 +91,7 @@ dpkg-deb --fsys-tarfile crosswall-support-1.5.5-ko.N-x86_64.deb |
 
 ## Reproducibility
 
-The same tag with the same inputs gives the same deb, byte for byte, wherever it is built:
+Everything the build reads is pinned, and nothing depends on the build's paths or clock:
 
 - base images by digest; Ubuntu packages from the archive snapshot `UBUNTU_SNAPSHOT` in `stage.sh`;
   rustup-init, Flutter archives (SHA-256 also checked against Flutter's `releases_linux.json`) and
@@ -100,12 +100,19 @@ The same tag with the same inputs gives the same deb, byte for byte, wherever it
   `CW_WORK_DIR` in a stage's environment change them, only to rebuild a package made under other
   paths;
 - `SOURCE_DATE_EPOCH` is the tag commit's time: the build date the binary reports
-  (`crosswall-support --build-date`, UTC) and every file time in the deb.
+  (`crosswall-support --build-date`, UTC), OpenSSL's "built on" line and every file time in the deb.
+
+Builds of the same tag with the same inputs on the same build host are byte-identical. On another
+host, every file is identical except `librustdesk.so`, whose size and code are the same but in which
+mozjpeg's SIMD routines can lie in another order: the crate `mozjpeg-sys` (2.2.2) collects its NASM
+sources with an unsorted directory listing, whose order depends on the host's filesystem. Compare
+two such builds file by file, and `librustdesk.so` by its size and by the instructions it holds.
 
 The fork owner's private CI builds the same steps with the same tool versions, but under random
-directories, with the build machine's clock and from the live Ubuntu archive. Its packages therefore
-differ from this recipe's in embedded build paths, the build date and file times, not in what they
-were built from; compare them by contents.
+directories, with the build machine's clock and from the live Ubuntu archive at the time of the
+job. Rebuilt with the CI job's paths (`CW_SRC_DIR`, `CW_WORK_DIR`), its minute and its archive state,
+the recipe reproduces every file of the CI's package; `librustdesk.so` differs only in OpenSSL's
+"built on" time and in the build ID that follows from it.
 
 ## Maintaining the recipe (fork)
 

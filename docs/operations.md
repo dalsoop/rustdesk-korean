@@ -290,8 +290,12 @@ The public build recipe `res/crosswall/recipe` (its README) runs the steps of th
 from the tag alone, so the package's owner can build it in their own CI. Its pins in
 `res/crosswall/recipe/stage.sh` (toolchains, Flutter SHA-256, vcpkg commit, features, package lists)
 follow the `.crosswall-release` jobs: change both in one go. Its packages differ from the release
-job's only in build paths, the build date and file times (the recipe fixes all three; the job's
-directories are random), which is why the two are compared by contents.
+job's in build paths, the build time (date, OpenSSL's "built on", file times) and the state of the
+Ubuntu archive (a snapshot, where the job installs from the live archive), and on another host in the
+order of mozjpeg's SIMD routines (recipe README "Reproducibility"); so the two are compared by
+contents. Checked for ko.36: rebuilt with the job's paths, minute and archive state, the recipe gave
+every file of the job's deb except `librustdesk.so`, which differed only in OpenSSL's "built on"
+time and the build ID (`docs/tracking/records/261215-crosswall-build-recipe.md`).
 
 It never signs: it runs no signing script and reads no key, and has no macOS, Android or Windows
 stage. It creates no GitHub release and uploads no file, because the package is private. A flavor
