@@ -286,6 +286,13 @@ merge request pipelines as a check; its deb is never released. The run:
 - creates the tag `1.5.5-ko.N` on `<commit>` in the canonical repository and waits for the mirror
   to deliver it to GitHub (`ensure_tag`, as above; an existing tag is never moved).
 
+The public build recipe `res/crosswall/recipe` (its README) runs the steps of these release jobs
+from the tag alone, so the package's owner can build it in their own CI. Its pins in
+`res/crosswall/recipe/stage.sh` (toolchains, Flutter SHA-256, vcpkg commit, features, package lists)
+follow the `.crosswall-release` jobs: change both in one go. Its packages differ from the release
+job's only in build paths, the build date and file times (the recipe fixes all three; the job's
+directories are random), which is why the two are compared by contents.
+
 It never signs: it runs no signing script and reads no key, and has no macOS, Android or Windows
 stage. It creates no GitHub release and uploads no file, because the package is private. A flavor
 that ships macOS or Android (the main app, GUJO Rustdesk) is refused with exit 2 before anything

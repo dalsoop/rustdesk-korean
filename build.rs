@@ -127,8 +127,38 @@ fn emit_flavor() {
     println!("cargo:rerun-if-env-changed=RUSTDESK_FLAVOR");
 }
 
+// Korean fork: with SOURCE_DATE_EPOCH set (reproducible builds, res/crosswall/recipe) the build date
+// written by gen_version is that time in UTC, not this machine's clock, so a rebuild is identical.
+fn emit_reproducible_build_date() {
+    println!("cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH");
+    let Ok(epoch) = std::env::var("SOURCE_DATE_EPOCH") else {
+        return;
+    };
+    let date = epoch
+        .trim()
+        .parse()
+        .ok()
+        .and_then(|secs| hbb_common::chrono::DateTime::from_timestamp(secs, 0))
+        .expect("SOURCE_DATE_EPOCH must be seconds since 1970");
+    let path = "./src/version.rs";
+    let stamp = date.format("%Y-%m-%d %H:%M");
+    let version: String = std::fs::read_to_string(path)
+        .unwrap()
+        .lines()
+        .map(|line| {
+            if line.starts_with("pub const BUILD_DATE: &str = ") {
+                format!("pub const BUILD_DATE: &str = \"{stamp}\";\n")
+            } else {
+                format!("{line}\n")
+            }
+        })
+        .collect();
+    std::fs::write(path, version).unwrap();
+}
+
 fn main() {
     hbb_common::gen_version();
+    emit_reproducible_build_date();
     emit_ko_release();
     emit_flavor();
     install_android_deps();

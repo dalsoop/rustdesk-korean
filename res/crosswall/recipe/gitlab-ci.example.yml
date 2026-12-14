@@ -1,0 +1,49 @@
+# Crosswall Support in GitLab CI (README.md "GitLab CI"): three jobs, each in the stage's base image
+# pinned by digest (the FROM lines of Dockerfile), each running stage.sh of the checked-out tag.
+#
+# The pipeline runs on a checkout of the fork's tag 1.5.5-ko.N with its submodule. CW_CHECKOUT is that
+# checkout: the project directory when the project mirrors the fork, or the submodule's path when the
+# fork is a submodule of your own project. CROSSWALL_BUILD_INPUTS is the path of the build inputs
+# file: a CI/CD variable of type File, or a file in your project.
+variables:
+  GIT_STRATEGY: clone
+  GIT_SUBMODULE_STRATEGY: recursive
+  CW_CHECKOUT: $CI_PROJECT_DIR
+  CW_OUT: $CI_PROJECT_DIR/cw-out
+
+stages: [build, package]
+
+.crosswall-support:
+  stage: build
+  timeout: 3h
+  script:
+    - bash "$CW_CHECKOUT/res/crosswall/recipe/stage.sh" ci "$CW_STAGE" "$CW_CHECKOUT" "$CW_OUT" "$CROSSWALL_BUILD_INPUTS"
+
+crosswall-support:deps:
+  extends: .crosswall-support
+  image: docker.io/library/ubuntu@sha256:b682e31336cc8e0a73ed91ab32b7a95e32591c5ff09994490a20accf9b3600f9
+  variables:
+    CW_STAGE: deps
+  artifacts:
+    paths: [cw-out/deps/]
+    expire_in: 1 week
+
+crosswall-support:bridge:
+  extends: .crosswall-support
+  image: docker.io/library/ubuntu@sha256:77eb101c607d6e3d4f5ad0c8a02c2136c689b98aba1f359e6502ba517e5c57ec
+  variables:
+    CW_STAGE: bridge
+  artifacts:
+    paths: [cw-out/bridge/]
+    expire_in: 1 week
+
+crosswall-support:package:
+  extends: .crosswall-support
+  stage: package
+  image: docker.io/library/ubuntu@sha256:dca176c9663a7ba4c1f0e710986f5a25e672842963d95b960191e2d9f7185ebe
+  needs: [crosswall-support:deps, crosswall-support:bridge]
+  variables:
+    CW_STAGE: package
+  artifacts:
+    paths: [cw-out/deb/]
+    expire_in: 4 weeks

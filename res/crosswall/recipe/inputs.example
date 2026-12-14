@@ -1,0 +1,10 @@
+# Crosswall Support build inputs (README.md "Build inputs"). Copy this file outside the checkout, set
+# your values and pass its path to build.sh --inputs or to the CI jobs. KEY=value, one per line.
+
+# Required: the rendezvous/relay host the package uses, and nothing else.
+CROSSWALL_RD_HOST=rd.example.org
+# Required: SHA-256 (64 lowercase hex digits) of the server's public key (id_ed25519.pub decoded
+# from base64). Devices provision the key itself at /etc/crosswall-support/server.pub.
+CROSSWALL_RD_SHA256=0000000000000000000000000000000000000000000000000000000000000000
+# Optional: the deb's Maintainer field (default: the fork's).
+#CROSSWALL_DEB_MAINTAINER=Example IT <it@example.org>

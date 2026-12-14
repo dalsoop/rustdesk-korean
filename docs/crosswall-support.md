@@ -9,6 +9,10 @@ build and update channels: the rendezvous host and the SHA-256 of its public key
 (`CROSSWALL_RD_HOST`, `CROSSWALL_RD_SHA256`) and the key itself is provisioned on the device. Other
 flavors keep their own incoming policies; nothing here grants them an exception.
 
+Anyone can build the package from a public tag with `res/crosswall/recipe` (its README): containers
+pinned by digest, the inputs from a file the builder passes, the same steps as the fork owner's
+private CI release job, and the same deb bytes for the same tag and inputs on any machine.
+
 Status: on-site consent (below) is what the build implements. Tickets are a design that the build
 denies until every part of "Enforcement prerequisites" exists.
 

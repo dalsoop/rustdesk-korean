@@ -31,6 +31,7 @@ rustdesk-korean/
 │   ├── android-sign-release.sh    → Android APK signing with the pinned certificate
 │   ├── release-ko.py              → release driver: commit → GitHub release 1.5.5-ko.N (release Mac only)
 │   ├── release-ko-build-macos.sh  → both macOS apps of one commit, run by the driver through the build queue
+│   ├── crosswall/recipe/          → public, reproducible container build of the Crosswall deb from a tag
 │   └── release-notes/             → optional per-release notes (`1.5.5-ko.N.md`) the driver publishes
 ├── .github/workflows/
 │   ├── build-desktop-ko.yml       → manual only: the former Windows/Linux x64 release build (the pins reference)

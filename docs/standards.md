@@ -59,7 +59,8 @@ This file is written in English only.
   and the GTK title in `flutter/linux/my_application.cc`. Flutter detects it only from the core's
   app name (`isCrosswallSupport`), never from a setting, a `--dart-define` or the environment.
   The rendezvous host and the SHA-256 of its public key are build inputs (`CROSSWALL_RD_HOST`,
-  `CROSSWALL_RD_SHA256`, set by the private CI); the build fails without them.
+  `CROSSWALL_RD_SHA256`, set by the private CI or by the inputs file of `res/crosswall/recipe`);
+  the build fails without them. Neither value is committed to this repository.
 
 ## Flavor gating
 
