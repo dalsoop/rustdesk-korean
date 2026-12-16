@@ -59,7 +59,8 @@ Linux and Android on gitlab1's CI; Windows on win-build, which holds no key or t
 
 The signing scripts and the code that is built come from <commit>; this driver and the build script
 come from its own checkout. Secrets stay with the signing scripts (sops, bwsx) and the gh/glab
-wrappers; this driver never reads, prints or passes a key or token.
+wrappers; this driver never reads, prints or passes a private key or token. Only the update
+verification key from the publisher goes into the public Mac app.
 
 Modes: --dry-run writes nothing outside the work folder and win-build's build folder (no tag, draft or
 MR) and also runs for a tag that is already released, comparing with it. --draft-only stops after
@@ -81,12 +82,14 @@ Exit: 0 released / already released / draft or dry run done / Linux-only tag mad
 again later).
 """
 import argparse
+import base64
 import datetime
 import fcntl
 import hashlib
 import io
 import json
 import os
+import plistlib
 import posixpath
 import re
 import shlex
@@ -385,6 +388,54 @@ def sha256(path):
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def public_mac_stamp(commit):
+    """Only the signing Mac has the publisher profile. Never log either command's output."""
+    product = os.environ.get("RDK_GUJO_PRODUCT_ID", "")
+    if not re.fullmatch(r"[1-9][0-9]{0,8}", product):
+        raise Refused("set RDK_GUJO_PRODUCT_ID to the public Mac app's numeric catalog binding")
+
+    def profile(action):
+        p = run(["app-release-publisher", "profile", action, "production", "--json"], check=False, timeout=180)
+        if p.returncode != 0:
+            raise Failed("publisher profile %s failed (output withheld)" % action)
+        response = json.loads(p.stdout)
+        if response["ok"] is not True:
+            raise Failed("publisher profile %s not ready (output withheld)" % action)
+        return response["result"]
+
+    try:
+        base = profile("show")["profile"]["registry"]["base_url"].rstrip("/")
+        checks = profile("check")["items"]
+        item, = [row for row in checks if row["name"] == "signing key" and row["ok"] is True]
+        match = re.fullmatch(r"public key (\S+) \(compare with SUPublicEDKey\)", item["detail"])
+        if not match or len(base64.b64decode(match[1], validate=True)) != 32 or base != "https://app.gujo.io":
+            raise ValueError
+    except (KeyError, ValueError, TypeError, AttributeError):
+        raise Failed("invalid production registry or update verification key (output withheld)") from None
+    return {"GujoProductID": int(product), "SASourceCommit": commit, "SASourceDirty": False,
+            "SUFeedURL": "%s/distribution/v1/products/%s/appcast.xml" % (base, product),
+            "SUPublicEDKey": match[1], "SUEnableAutomaticChecks": False, "SUAutomaticallyUpdate": False}
+
+
+def stamp_public_mac(out, commit, tree, stamp):
+    for filename, expected in (("source-commit", commit), ("source-tree", tree), ("complete", commit)):
+        with open(os.path.join(out, filename)) as f:
+            if f.read().strip() != expected:
+                raise Failed("public Mac build provenance mismatch: " + filename)
+    path = os.path.join(out, "RustDeskPublic.app", "Contents", "Info.plist")
+    if os.path.realpath(path) != os.path.join(os.path.realpath(out), "RustDeskPublic.app", "Contents", "Info.plist"):
+        raise Failed("refusing to stamp a linked app or plist")
+    with open(path, "rb") as f:
+        info = plistlib.load(f)
+    if info.get("CFBundleIdentifier") != "net.ranode.rustdesk-public" or info.get("CFBundleExecutable") != "RustDeskPublic":
+        raise Failed("refusing to stamp a different Mac app")
+    info.update(stamp)
+    with tempfile.NamedTemporaryFile(dir=os.path.dirname(path), delete=False) as f:
+        plistlib.dump(info, f)
+        os.fchmod(f.fileno(), 0o644)
+    os.replace(f.name, path)
 
 
 class Release:
@@ -1355,6 +1406,7 @@ class Release:
 
     def macos(self):
         self.step("macos")
+        self.public_stamp = public_mac_stamp(self.sha) if self.n >= 38 else None
         self.build_hosts["macos"] = "%s (build queue, --host %s); signed and notarized on m5m1" % (BUILD_HOST,
                                                                                                     BUILD_HOST)
         zips = [os.path.join(self.assets, z.format(n=self.n)) for _, _, _, z in mac_apps(self.n)]
@@ -1390,6 +1442,8 @@ class Release:
         for (app, name, _, zpat), z in zip(mac_apps(self.n), zips):
             if os.path.isfile(z) and os.path.isfile(z + ".sha256"):
                 continue
+            if self.public_stamp and app == "RustDeskPublic.app":
+                stamp_public_mac(out, self.sha, git(self.repo, "rev-parse", self.sha + "^{tree}"), self.public_stamp)
             run(["bash", sign, os.path.join(out, app), name, z],
                 out=os.path.join(self.logs, "notarize-%s.log" % app.split(".")[0]), timeout=2 * 3600)
             log("signed and notarized %s" % os.path.basename(z))
@@ -1428,6 +1482,13 @@ class Release:
                         expected = "GUJO RustDesk" if self.n >= 37 and key == "CFBundleName" else name[:-4]
                         if value != expected:
                             raise Failed("%s: %s does not match %s" % (zname, key, expected))
+                    if self.public_stamp:
+                        with open(info, "rb") as f:
+                            metadata = plistlib.load(f)
+                        for key, expected in self.public_stamp.items():
+                            value = metadata.get(key)
+                            if type(value) is not type(expected) or value != expected:
+                                raise Failed("%s: wrong public Mac stamp %s" % (zname, key))
                     if self.n >= 37:
                         resources = os.path.join(a, "Contents", "Resources")
                         for locale in ("ko", "en"):

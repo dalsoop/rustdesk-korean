@@ -37,7 +37,7 @@ mkdir -p "$CARGO_HOME" "$PUB_CACHE" "$CP_HOME_DIR" "$VCPKG_DEFAULT_BINARY_CACHE"
 cd "$src"
 [ "$(git rev-parse HEAD)" = "$want" ] || { echo "HEAD is not $want" >&2; exit 1; }
 git submodule update --init --recursive
-if [ -n "$(git status --porcelain --untracked-files=no -- . ':!flutter/pubspec.lock' ':!flutter/macos/Podfile.lock')" ]; then
+if [ -n "$(git status --porcelain)" ]; then
   echo "source has local changes" >&2
   exit 1
 fi

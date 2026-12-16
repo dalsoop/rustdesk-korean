@@ -35,6 +35,7 @@ and keeps a clone of upstream-mono (it fetches from and pushes to its `origin`, 
 | `RDK_UPSTREAM_MONO_GIT` | git URL of upstream-mono (needs read and branch-push access on the Mac) | `https://<RDK_GITLAB_HOST>/ranode/apps/upstream-mono.git` |
 | `RDK_FORK_PROJECT` | project path of the fork's canonical repository on that GitLab (merged-change lookups) | set in `res/release-ko.py` |
 | `RDK_FORK_GIT` | git URL of the canonical repository (needs read and tag-push access on the Mac) | `https://<RDK_GITLAB_HOST>/<RDK_FORK_PROJECT>.git` |
+| `RDK_GUJO_PRODUCT_ID` | public Mac product binding from the internal app catalog, required for full releases from ko.38; never used by Linux-only builds | none |
 | `RDK_MIRROR_WAIT_SECONDS` | how long the driver waits for the mirror to deliver the commit, and later the tag, to GitHub | `900` |
 
 ## Setup
@@ -166,6 +167,13 @@ With the watch, nothing else was needed:
 - **Stop it**: `touch ~/.config/rustdesk-release-watch/off` on m5m1 (remove the file to resume).
 
 ### By hand
+
+For a full release from ko.38, export `RDK_GUJO_PRODUCT_ID` from the verified catalog entry for
+`net.ranode.rustdesk-public` first. The signing Mac needs `app-release-publisher` with its production
+profile. Before signing, the driver checks the completed build's commit and tree and stamps only
+`RustDeskPublic.app`. The publisher supplies the registry URL and public verification key; its profile
+output must not be logged. Verify the same fields in the notarized archive. This step does not publish a
+catalog release, change an installation or start another app updater.
 
 This is how a release runs since the watch was retired (2026-12-03). Run the driver on m5m1 from any
 checkout of the default branch, on the merged head of the version change (it waits up to 3 hours per wait
