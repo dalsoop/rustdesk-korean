@@ -1,6 +1,8 @@
-# GUJO Rustdesk — 한글·한/영 포크
+# GUJO RustDesk — 한글·한/영 포크
 
-**GUJO가 2026-12-13에 수정한 RustDesk 기반 비공식 배포판입니다. RustDesk 프로젝트가 제작하거나 보증한 제품이 아닙니다.** [GNU AGPL-3.0](LICENCE)으로 배포합니다. 설정 → 정보에서 이 빌드의 소스와 라이선스 전문을 볼 수 있습니다.
+**GUJO가 2026-12-17에 수정한 RustDesk 기반 비공식 배포판입니다. RustDesk 프로젝트가 제작하거나 보증한 제품이 아닙니다.** [GNU AGPL-3.0](LICENCE)으로 배포합니다. 설정 → 정보에서 이 빌드의 소스와 라이선스 전문을 볼 수 있습니다.
+
+**1.5.5-ko.37 빌드:** 맥의 두 번째 앱에 흰 바탕의 모니터와 포인터 아이콘을 적용했습니다. 한국어·영어 환경 모두 Finder와 앱 창에 `GUJO RustDesk`로 표시됩니다. `GUJO Rustdesk.app` 파일명과 `RustDeskPublic` 설정 경로, 접속받기용 에이전트 경로는 ko.29와 같습니다. ko.29에서 업데이트할 때 파일 이름을 바꾸거나 에이전트를 다시 등록하지 마세요.
 
 **1.5.5-ko.36 빌드:** Crosswall Support 패키지를 공개 태그만으로 직접 빌드하는 방법(`res/crosswall/recipe`)을 추가했습니다. 고정된 컨테이너에서 같은 태그와 같은 빌드 입력이면 어디서 빌드해도 같은 deb가 나옵니다. 앱 동작은 바뀌지 않습니다.
 
@@ -16,10 +18,10 @@
 
 **ko.29 변경:** 맥의 두 번째 앱 `RustDesk (forked ranode)`와 안드로이드·윈도우·리눅스의 표시 이름이 `GUJO Rustdesk`로 바뀝니다. 맥 본 앱 `RustDesk (for korean)`과 설정 폴더, 번들 ID, URL 스킴, 서명 키, 업데이트 파일명은 바뀌지 않습니다.
 
-맥에서 교체할 때 두 사본을 함께 실행하지 마세요. 기존 창과 접속받기용 LaunchAgent를 먼저 종료하고 이전 앱을 응용 프로그램 폴더 밖에 백업한 뒤 `GUJO Rustdesk.app`을 넣습니다. `--server-agent-plist`로 만든 에이전트는 이전 절대 경로를 담고 있으므로 새 앱에서 다시 생성해 등록해야 합니다. 원격으로만 접속 가능한 맥에서는 대체 접속 수단을 마련한 뒤 교체하세요.
+ko.28 이하에서 ko.29로 교체할 때 두 사본을 함께 실행하지 마세요. 기존 창과 접속받기용 LaunchAgent를 먼저 종료하고 이전 앱을 응용 프로그램 폴더 밖에 백업한 뒤 `GUJO Rustdesk.app`을 넣습니다. `--server-agent-plist`로 만든 에이전트는 이전 절대 경로를 담고 있으므로 새 앱에서 다시 생성해 등록해야 합니다. 원격으로만 접속 가능한 맥에서는 대체 접속 수단을 마련한 뒤 교체하세요.
 
 
-원본 RustDesk 1.5.0 에 한국어 사용자를 위한 수정을 얹은 포크입니다. 원격 접속 중에도 한/영 키가 맥·윈도우·리눅스·안드로이드 사이에서 동작하게 하고, 휴대폰 키보드로 원격 컴퓨터에 한글을 칠 때 글자가 자모로 부서지는 문제를 고쳤습니다.
+원본 RustDesk 1.5.5 에 한국어 사용자를 위한 수정을 얹은 포크입니다. 원격 접속 중에도 한/영 키가 맥·윈도우·리눅스·안드로이드 사이에서 동작하게 하고, 휴대폰 키보드로 원격 컴퓨터에 한글을 칠 때 글자가 자모로 부서지는 문제를 고쳤습니다.
 
 - 소스: 이 저장소의 기본 브랜치 `feat/sync-upstream-1.5.0`
 - 내려받기: [Releases](https://github.com/dalsoop/rustdesk-korean/releases). 플랫폼별 파일은 [README](README.md#내려받기) 에 있습니다
@@ -179,20 +181,20 @@ macOS 는 입력 소스 단축키(예: ⌃Space, 또는 Caps Lock 을 F18 로 �
 - 윈도우 msi: `.exe` 로 직접 설치한 RustDesk 가 이미 있으면 msi 는 "먼저 지우라"는 창을 띄우고, 취소를 누르면 설치를 끝냅니다(사용자 취소). ko.22 까지의 msi 는 이 창 대신 Windows Installer 오류 2866 으로 실패했습니다(이슈 #10).
 - macOS·리눅스·안드로이드: 새 판 안내와 릴리스 페이지 링크만 보여 줍니다. 맥의 백그라운드 자동 설치는 이 포크에서 꺼져 있습니다(릴리스가 원본 설치기가 받는 `.dmg` 형식이 아니라서).
 
-## GUJO Rustdesk (맥, 두 번째 앱. ko.23 부터 접속도 받음)
+## GUJO RustDesk (맥, 두 번째 앱. ko.23 부터 접속도 받음)
 
 같은 소스를 빌드할 때 갈래를 골라 만드는 두 번째 맥 앱입니다(`RUSTDESK_FLAVOR=public python3 build.py --flutter ...`). 본 앱은 우리 서버와 우리 서버 계정에 묶여 있고, RustDesk 공용 서버는 조종하는 쪽의 공용 계정 로그인을 요구합니다. 앱 하나는 계정을 하나만 들 수 있어서 따로 둡니다.
 
-| 항목 | 본 앱 | GUJO Rustdesk |
+| 항목 | 본 앱 | GUJO RustDesk |
 |---|---|---|
 | 번들 ID | `com.carriez.rustdesk` | `net.ranode.rustdesk-public` |
-| Display name and installed bundle (from ko.29; main app name from ko.19) | `RustDesk (for korean)` (macOS display name), `/Applications/RustDesk.app` | `GUJO Rustdesk`, `/Applications/GUJO Rustdesk.app` (until ko.16: `RustDesk Public.app`) |
+| Display name and installed bundle (from ko.29; main app name from ko.19) | `RustDesk (for korean)` (macOS display name), `/Applications/RustDesk.app` | `GUJO RustDesk`, `/Applications/GUJO Rustdesk.app` (until ko.16: `RustDesk Public.app`) |
 | 앱 이름(설정·소켓·로그 폴더) | `RustDesk` | `RustDeskPublic` |
 | URL 스킴 | `rustdesk` | `rustdeskpublic` |
 | 들어오는 접속 | 받음(우리 Mac 은 Tailscale 대역만 허용) | ko.23 부터 받음: Tailscale 대역(100.64.0.0/10) 주소에서만, 고정 비밀번호로만(일회용 비밀번호는 받지 않음, Mac 앞에서 수락 클릭은 됨). 빌드가 강제. ko.24 부터 RustDesk ID 로도 받고, 회사 Craft Mac 은 사무실 망도 허용하며 고정 비밀번호로만 받음(수락 클릭 없음). ko.22 까지는 받지 않음 |
 | 서비스·권한 요청 | 있음 | 서비스 없음(로그인해 앱이 떠 있는 동안만 받음). ko.23 부터 화면 기록·손쉬운 사용·입력 모니터링 권한이 필요 |
 
-Telling the two apps apart (Public only, from ko.16): RustDesk Public's icon carries an orange globe badge (`flutter/macos/Runner/AppIconPublic.icns`, copied over the bundle's `AppIcon.icns` by `build.py` for `RUSTDESK_FLAVOR=public`), its window titles read the display name instead of the app name `RustDeskPublic`, and the right end of its tab bar shows "<display name> <version> (ko.N)". From ko.17 the display name is "GUJO Rustdesk" (`RUSTDESK_DISPLAY_NAME` in `build.py`, `kPublicAppDisplayName` in `flutter/lib/common.dart`; keep the two equal). Only the visible name changed: bundle id, internal app name, config folder and URL scheme stay, so settings and macOS permissions carry over. "RustDesk Public" remains this flavor's name in these docs and in release file names (`rustdesk-public-…zip`). Renames of this app to "connect" (#28) and "for-korean" ("RustDesk (for korean) 접속", #29) were merged but never released; the owner kept "GUJO Rustdesk" (2026-11-17), and both were reverted before ko.21. Which app and version each of our machines has: dotfiles `scripts/adhoc/rustdesk-status.sh`.
+맥의 두 번째 앱은 흰 바탕에 모니터와 포인터가 그려진 아이콘으로 구분합니다. 포인터는 Phosphor Icons의 `cursor-fill`을 사용했습니다([MIT 라이선스](Packaging/Phosphor-LICENSE.txt)). 탭 표시줄 오른쪽에서 앱 이름과 버전, 빌드 번호를 확인할 수 있습니다. 파일 이름과 설정 폴더, URL 스킴은 그대로입니다.
 
 The main app on macOS (from ko.19): Finder, Launchpad, Spotlight and the privacy settings show it as "RustDesk (for korean)" (the owner's choice) with a green badge (`flutter/macos/Runner/AppIconMain.icns`), so it looks like neither the official RustDesk nor GUJO Rustdesk. The bundle file stays `RustDesk.app`, because the service plists, the updater and `src/platform/macos.rs` use `/Applications/RustDesk.app`; the name is a localized display name that `build.py` (`brand_macos_main_app`, `MAIN_APP_DISPLAY_NAME`) adds after the main-flavor build: `CFBundleDisplayName` = `RustDesk` (equal to the file name, as Finder requires), `LSHasLocalizedDisplayName`, and `en.lproj/InfoPlist.strings`. The Public flavor never gets these resources. Bundle id, app name `RustDesk`, window titles, settings, macOS permissions and the service are unchanged; This distinction between the two apps is specific to macOS.
 

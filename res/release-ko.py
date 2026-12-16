@@ -1425,8 +1425,21 @@ class Release:
                 if self.n >= 29 and bid == "net.ranode.rustdesk-public":
                     for key in ("CFBundleName", "CFBundleDisplayName"):
                         value = run(["/usr/libexec/PlistBuddy", "-c", "Print :" + key, info]).stdout.strip()
-                        if value + ".app" != name:
-                            raise Failed("%s: %s does not match %s" % (zname, key, name))
+                        expected = "GUJO RustDesk" if self.n >= 37 and key == "CFBundleName" else name[:-4]
+                        if value != expected:
+                            raise Failed("%s: %s does not match %s" % (zname, key, expected))
+                    if self.n >= 37:
+                        resources = os.path.join(a, "Contents", "Resources")
+                        for locale in ("ko", "en"):
+                            strings = os.path.join(resources, locale + ".lproj", "InfoPlist.strings")
+                            for key in ("CFBundleName", "CFBundleDisplayName"):
+                                value = run(["plutil", "-extract", key, "raw", "-o", "-", strings]).stdout.strip()
+                                if value != "GUJO RustDesk":
+                                    raise Failed("%s: wrong %s %s" % (zname, locale, key))
+                        icon = os.path.join(resources, "AppIcon.icns")
+                        if git(self.repo, "hash-object", icon) != git(
+                                self.repo, "rev-parse", self.sha + ":Packaging/AppIcon.icns"):
+                            raise Failed("%s: wrong public app icon" % zname)
                 run(["codesign", "--verify", "--deep", "--strict", a])
                 dv = run(["codesign", "-dv", a]).stderr
                 if "TeamIdentifier=%s" % TEAM_ID not in dv:
@@ -1549,7 +1562,7 @@ class Release:
             "- `rustdesk-1.5.5-ko.%d-macos-aarch64.zip`: main app (\"RustDesk (for korean)\"), Developer ID signed "
             "and notarized (`com.carriez.rustdesk`)" % n,
             "- `rustdesk-public-1.5.5-ko.%d-macos-aarch64.zip`: %s, Developer ID signed and "
-            "notarized (`net.ranode.rustdesk-public`)" % (n, public_name_for(n)),
+            "notarized (`net.ranode.rustdesk-public`)" % (n, "GUJO RustDesk" if n >= 37 else public_name_for(n)),
             "- `rustdesk-1.5.5-ko.%d-x86_64.exe` / `.msi`: Windows x64, unsigned build" % n,
             "- `rustdesk-1.5.5-ko.%d-x86_64.deb`: Linux x64" % n,
             "- `rustdesk-1.5.5-ko.%d-aarch64.apk`: Android arm64, signed with the same key as earlier releases "

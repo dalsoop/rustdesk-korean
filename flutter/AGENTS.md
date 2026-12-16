@@ -19,7 +19,7 @@ setting and its status), `common/widgets/peers_view.dart` (Tailscale-range filte
 `models/input_model.dart` (remote-keyboard-active hook), `models/model.dart` (login-required
 prompt), `models/peer_tab_model.dart`, `common.dart`, `consts.dart`, `web/bridge.dart` stubs.
 macOS app identity: `macos/Runner/Configs/AppInfo.xcconfig`,
-`Info.plist` variables, `AppIconMain.icns`, `AppIconPublic.icns`; version line in `pubspec.yaml`.
+`Info.plist` variables, `AppIconMain.icns`, public artwork and localized names in `../Packaging/`; version line in `pubspec.yaml`.
 
 Not this module's scope: upstream pages beyond thin `bind.mainIsPublicFlavor()` branches;
 `generated_bridge.dart` (generated); `Flavor.xcconfig` (written by `build.py`, git-ignored).

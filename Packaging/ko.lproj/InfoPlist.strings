@@ -1,0 +1,4 @@
+"CFBundleName" = "GUJO RustDesk";
+"CFBundleDisplayName" = "GUJO RustDesk";
+"NSCameraUsageDescription" = "원격 카메라 보기에서 이 Mac의 카메라 영상을 공유합니다.";
+"NSMicrophoneUsageDescription" = "원격 세션에서 이 Mac의 마이크 소리를 공유합니다.";

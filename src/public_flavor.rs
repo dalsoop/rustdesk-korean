@@ -26,7 +26,9 @@ pub const APP_NAME: &str = "RustDeskPublic";
 pub fn display_name() -> String {
     if crate::crosswall::enabled() { return crate::crosswall::DISPLAY.to_owned(); }
     let app = crate::get_app_name();
-    if is_public() || (!cfg!(target_os = "macos") && app == "RustDesk") {
+    if is_public() {
+        "GUJO RustDesk".to_owned()
+    } else if !cfg!(target_os = "macos") && app == "RustDesk" {
         "GUJO Rustdesk".to_owned()
     } else {
         app

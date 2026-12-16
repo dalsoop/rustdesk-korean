@@ -19,8 +19,9 @@ own update check, and people downloading from the Releases page.
 Errors: a missing asset or wrong sha256 means the consumer must not install; asset names never
 change once published.
 
-From ko.29 GUJO Rustdesk is the display name of the public Mac app and the Android, Windows
-and Linux clients. The main Mac app is still RustDesk (for korean). Asset names are stable
+From ko.37 the public Mac title is GUJO RustDesk in both Korean and English. The raw
+`CFBundleDisplayName` matches the ko.29 filename stem `GUJO Rustdesk` for Finder. The source
+notice and the Android, Windows and Linux clients retain their ko.29 spelling, GUJO Rustdesk. The main Mac app is still RustDesk (for korean). Asset names are stable
 updater keys. About and the receiving UI offer the source at the exact release tag, including
 the pinned submodule; the offline AGPL text comes directly from `LICENCE`. On login the host
 includes the same exact URL in `PeerInfo.platform_additions` as `gujo_source`. Successful

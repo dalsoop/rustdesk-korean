@@ -45,9 +45,9 @@ This file is written in English only.
 
 - MUST NOT change: `com.carriez.rustdesk`, app name `RustDesk`, scheme `rustdesk`, bundle file
   `RustDesk.app` (main); `net.ranode.rustdesk-public`, `RustDeskPublic`, `rustdeskpublic` (ranode).
-- The shown name "GUJO Rustdesk" must agree across packaging, Rust and Flutter:
+- The public Mac title "GUJO RustDesk" must agree across packaging, Rust and Flutter:
   `RUSTDESK_DISPLAY_NAME` in `build.py`, `display_name()` in `src/public_flavor.rs`, and
-  `kPublicAppDisplayName` in `flutter/lib/common.dart`. Preserve the release asset names.
+  `kPublicAppDisplayName` in `flutter/lib/common.dart`. Keep `GUJO Rustdesk.app` as the installed filename and the old spelling in the source-notice protocol for earlier clients. Preserve the release asset names.
 - `RUSTDESK_FLAVOR` accepts only unset, `public` or `crosswall`; `build.py` fails on anything else.
 - `crosswall` is Linux x86_64 only and MUST NOT change: core app name `CrosswallSupport`
   (configuration and IPC namespace), binary, unit, desktop file, icon and package

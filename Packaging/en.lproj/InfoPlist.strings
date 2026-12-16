@@ -1,0 +1,4 @@
+"CFBundleName" = "GUJO RustDesk";
+"CFBundleDisplayName" = "GUJO RustDesk";
+"NSCameraUsageDescription" = "Share video from this Mac’s camera during remote camera viewing.";
+"NSMicrophoneUsageDescription" = "Share audio from this Mac’s microphone during a remote session.";

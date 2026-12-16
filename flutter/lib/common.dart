@@ -3064,7 +3064,7 @@ int versionCmp(String v1, String v2) {
 
 /// Korean fork: the Public flavor's display name (CFBundleName, set in build.py's Flavor.xcconfig).
 /// Its internal app name stays RustDeskPublic (config folder, socket, logs).
-const String kPublicAppDisplayName = 'GUJO Rustdesk';
+const String kPublicAppDisplayName = 'GUJO RustDesk';
 
 // Korean fork: use the core's identity, not an environment variable or a saved setting.
 final isCrosswallSupport =
@@ -3073,9 +3073,9 @@ final isCrosswallSupport =
 String get forkDisplayName {
   if (isCrosswallSupport) return kCrosswallDisplayName;
   final internal = bind.mainGetAppNameSync();
-  if ((isMacOS && bind.mainIsPublicFlavor()) ||
-      ((isWindows || isLinux || isAndroid) && internal == 'RustDesk')) {
-    return kPublicAppDisplayName;
+  if (isMacOS && bind.mainIsPublicFlavor()) return kPublicAppDisplayName;
+  if ((isWindows || isLinux || isAndroid) && internal == 'RustDesk') {
+    return 'GUJO Rustdesk';
   }
   return internal;
 }

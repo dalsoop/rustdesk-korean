@@ -902,7 +902,7 @@ PUBLIC_FLAVOR_XCCONFIG = f'''PRODUCT_NAME = {PUBLIC_APP_NAME}
 // MainMenu.xib names its classes in module RustDesk.
 PRODUCT_MODULE_NAME = RustDesk
 RUSTDESK_BUNDLE_IDENTIFIER = net.ranode.rustdesk-public
-RUSTDESK_DISPLAY_NAME = GUJO Rustdesk
+RUSTDESK_DISPLAY_NAME = GUJO RustDesk
 RUSTDESK_URL_SCHEME = rustdeskpublic
 '''
 
@@ -937,6 +937,24 @@ def brand_macos_main_app(app_path):
         f.write(f'"CFBundleDisplayName" = "{MAIN_APP_DISPLAY_NAME}";\n')
 
 
+def brand_macos_public_app(app_path):
+    # Finder only uses the localized name when the raw display name matches the installed file.
+    contents = Path(app_path) / 'Contents'
+    resources = contents / 'Resources'
+    package = Path(REPO_ROOT) / 'Packaging'
+    for filename in ('AppIcon.icns', 'Phosphor-LICENSE.txt'):
+        shutil.copyfile(package / filename, resources / filename)
+    info_path = contents / 'Info.plist'
+    info = plistlib.loads(info_path.read_bytes())
+    info['CFBundleDisplayName'] = 'GUJO Rustdesk'
+    info['LSHasLocalizedDisplayName'] = True
+    info_path.write_bytes(plistlib.dumps(info))
+    for language in ('ko', 'en'):
+        directory = resources / (language + '.lproj')
+        directory.mkdir(exist_ok=True)
+        shutil.copyfile(package / directory.name / 'InfoPlist.strings', directory / 'InfoPlist.strings')
+
+
 def write_macos_flavor_xcconfig():
     if RUSTDESK_FLAVOR == 'public':
         with open(MACOS_FLAVOR_XCCONFIG, 'w', encoding='utf-8') as f:
@@ -966,14 +984,13 @@ def build_flutter_dmg(version, features):
     credits = os.path.join(flutter_build_dir, macos_app_bundle(), 'Contents', 'Resources', 'Credits.html')
     with open(credits, 'w', encoding='utf-8') as f:
         tag = f'{version}-ko.{get_ko_release()}'
-        f.write('<meta charset="utf-8"><center>Modified by GUJO, 2026-12-13. Based on RustDesk; '
+        f.write('<meta charset="utf-8"><center>Modified by GUJO, 2026-12-17. Based on RustDesk; '
                 'not made or endorsed by the RustDesk project.<br>'
                 f'<a href="https://github.com/dalsoop/rustdesk-korean/tree/{tag}">Source code ({tag})</a>'
                 f' · <a href="https://github.com/dalsoop/rustdesk-korean/blob/{tag}/LICENCE">AGPL-3.0</a></center>')
-    # Korean fork: RustDesk Public gets its own Dock/Finder icon (globe badge) so it never looks
-    # like the main app. The bundle is re-signed afterwards (res/osx-sign-notarize.sh).
+    # Korean fork: package each flavor separately before Developer ID signing.
     if RUSTDESK_FLAVOR == 'public':
-        system2(f'cp -f macos/Runner/AppIconPublic.icns ./build/macos/Build/Products/Release/{macos_app_bundle()}/Contents/Resources/AppIcon.icns')
+        brand_macos_public_app(os.path.join(flutter_build_dir, macos_app_bundle()))
     else:
         brand_macos_main_app(f'./build/macos/Build/Products/Release/{macos_app_bundle()}')
     '''
