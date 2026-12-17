@@ -938,6 +938,22 @@ def brand_macos_main_app(app_path):
         f.write(f'"CFBundleDisplayName" = "{MAIN_APP_DISPLAY_NAME}";\n')
 
 
+def write_gujo_icon_svg(assets):
+    # The approved PNG, unchanged, in Flutter's existing `assets/icon.svg` (Packaging/RuntimeIcons.md).
+    png = base64.b64encode((Path(REPO_ROOT) / 'Packaging' / 'AppIcon.png').read_bytes()).decode('ascii')
+    (Path(assets) / 'icon.svg').write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        'width="1024" height="1024" viewBox="0 0 1024 1024">'
+        f'<image width="1024" height="1024" xlink:href="data:image/png;base64,{png}"/></svg>',
+        encoding='ascii')
+
+
+def brand_windows_release(release_dir):
+    # The connection manager shows the GUJO artwork, as the public Mac app does, with its MIT notice.
+    write_gujo_icon_svg(Path(release_dir) / 'data/flutter_assets/assets')
+    shutil.copyfile(Path(REPO_ROOT) / 'Packaging' / 'Phosphor-LICENSE.txt', Path(release_dir) / 'Phosphor-LICENSE.txt')
+
+
 def brand_macos_public_app(app_path):
     # Finder only uses the localized name when the raw display name matches the installed file.
     contents = Path(app_path) / 'Contents'
@@ -946,13 +962,7 @@ def brand_macos_public_app(app_path):
     for filename in ('AppIcon.icns', 'Phosphor-LICENSE.txt'):
         shutil.copyfile(package / filename, resources / filename)
     # Keep Flutter's existing asset key. A separate icon.png would also override the tray template.
-    assets = contents / 'Frameworks/App.framework/Resources/flutter_assets/assets'
-    png = base64.b64encode((package / 'AppIcon.png').read_bytes()).decode('ascii')
-    (assets / 'icon.svg').write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-        'width="1024" height="1024" viewBox="0 0 1024 1024">'
-        f'<image width="1024" height="1024" xlink:href="data:image/png;base64,{png}"/></svg>',
-        encoding='ascii')
+    write_gujo_icon_svg(contents / 'Frameworks/App.framework/Resources/flutter_assets/assets')
     info_path = contents / 'Info.plist'
     info = plistlib.loads(info_path.read_bytes())
     info['CFBundleDisplayName'] = 'GUJO Rustdesk'
@@ -1033,6 +1043,7 @@ def build_flutter_windows(version, features, skip_portable_pack):
     os.chdir('flutter')
     system2('flutter build windows --release')
     os.chdir('..')
+    brand_windows_release(flutter_build_dir_2)  # Korean fork
     shutil.copy2('target/release/deps/dylib_virtual_display.dll',
                  flutter_build_dir_2)
     if skip_portable_pack:

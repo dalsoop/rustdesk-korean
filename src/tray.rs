@@ -50,7 +50,12 @@ fn make_tray() -> hbb_common::ResultType<()> {
             include_bytes!("../res/mac-tray-dark-x2.png").as_slice()
         };
     }
-    #[cfg(not(target_os = "macos"))]
+    // Korean fork: Windows uses the GUJO artwork (Packaging/RuntimeIcons.md); Linux keeps upstream's.
+    #[cfg(windows)]
+    {
+        icon = include_bytes!("../Packaging/AppIcon.ico");
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         icon = include_bytes!("../res/tray-icon.ico");
     }

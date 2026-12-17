@@ -48,6 +48,34 @@ class MacStampTests(unittest.TestCase):
             self.assertEqual(base64.b64decode(href.split(',')[1]), (repo / 'Packaging/AppIcon.png').read_bytes())
             self.assertFalse((assets / 'icon.png').exists())
 
+    def test_windows_icons_come_from_the_approved_artwork(self):
+        import runpy
+        import struct
+
+        repo = Path(__file__).resolve().parents[1]
+        ico = (repo / 'Packaging/AppIcon.ico').read_bytes()
+        reserved, kind, count = struct.unpack_from('<HHH', ico)
+        self.assertEqual((reserved, kind), (0, 1))
+        sizes = []
+        for i in range(count):
+            width, height, _, _, planes, bpp, length, offset = struct.unpack_from('<BBBBHHII', ico, 6 + 16 * i)
+            frame = ico[offset:offset + length]
+            self.assertEqual((planes, bpp, frame[:8]), (1, 32, b'\x89PNG\r\n\x1a\n'))
+            self.assertEqual(struct.unpack('>II', frame[16:24]), (width or 256, height or 256))
+            sizes.append(width or 256)
+        self.assertEqual(sizes, [16, 20, 24, 32, 48, 256])
+
+        brand = runpy.run_path(str(repo / 'build.py'))['brand_windows_release']
+        with tempfile.TemporaryDirectory() as directory:
+            assets = Path(directory) / 'data/flutter_assets/assets'
+            assets.mkdir(parents=True)
+            brand(directory)
+            svg = (assets / 'icon.svg').read_bytes()
+            notice = (Path(directory) / 'Phosphor-LICENSE.txt').read_bytes()
+        png = base64.b64encode((repo / 'Packaging/AppIcon.png').read_bytes())
+        self.assertIn(b'xlink:href="data:image/png;base64,' + png + b'"', svg)
+        self.assertEqual(notice, (repo / 'Packaging/Phosphor-LICENSE.txt').read_bytes())
+
     def test_public_key_and_product_feed(self):
         stamp = self.stamp()
         self.assertEqual(stamp['GujoProductID'], 42)

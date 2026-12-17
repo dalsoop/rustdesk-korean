@@ -456,7 +456,8 @@ def gen_content_between_tags(filename, tag_start, tag_end, func):
 
 
 def prepare_resources():
-    icon_src = Path(sys.argv[0]).parent.joinpath("../icon.ico")
+    # Korean fork: GUJO artwork (Packaging/RuntimeIcons.md).
+    icon_src = Path(sys.argv[0]).parent.joinpath("../../Packaging/AppIcon.ico")
     icon_dst = Path(sys.argv[0]).parent.joinpath("Package/Resources/icon.ico")
     if icon_src.exists():
         icon_dst.parent.mkdir(parents=True, exist_ok=True)
