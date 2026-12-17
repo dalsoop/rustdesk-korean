@@ -43,7 +43,12 @@ fn make_tray() -> hbb_common::ResultType<()> {
     let icon;
     #[cfg(target_os = "macos")]
     {
-        icon = include_bytes!("../res/mac-tray-dark-x2.png"); // use as template, so color is not important
+        // Korean fork: the public Mac app uses the monitor and cursor as an AppKit template.
+        icon = if crate::public_flavor::is_public() {
+            include_bytes!("../Packaging/MenuBarTemplate@2x.png").as_slice()
+        } else {
+            include_bytes!("../res/mac-tray-dark-x2.png").as_slice()
+        };
     }
     #[cfg(not(target_os = "macos"))]
     {

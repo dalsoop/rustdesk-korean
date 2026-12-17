@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import base64
 import os
 import glob
 import contextlib
@@ -944,6 +945,14 @@ def brand_macos_public_app(app_path):
     package = Path(REPO_ROOT) / 'Packaging'
     for filename in ('AppIcon.icns', 'Phosphor-LICENSE.txt'):
         shutil.copyfile(package / filename, resources / filename)
+    # Keep Flutter's existing asset key. A separate icon.png would also override the tray template.
+    assets = contents / 'Frameworks/App.framework/Resources/flutter_assets/assets'
+    png = base64.b64encode((package / 'AppIcon.png').read_bytes()).decode('ascii')
+    (assets / 'icon.svg').write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        'width="1024" height="1024" viewBox="0 0 1024 1024">'
+        f'<image width="1024" height="1024" xlink:href="data:image/png;base64,{png}"/></svg>',
+        encoding='ascii')
     info_path = contents / 'Info.plist'
     info = plistlib.loads(info_path.read_bytes())
     info['CFBundleDisplayName'] = 'GUJO Rustdesk'

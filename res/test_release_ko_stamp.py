@@ -27,6 +27,27 @@ class MacStampTests(unittest.TestCase):
         with patch.dict(os.environ, {'RDK_GUJO_PRODUCT_ID': '42'}), patch.object(release, 'run', profile):
             return release.public_mac_stamp('a' * 40)
 
+    def test_public_connection_icon_uses_approved_pixels_without_overriding_tray(self):
+        import runpy
+        import xml.etree.ElementTree as ET
+
+        repo = Path(__file__).resolve().parents[1]
+        brand = runpy.run_path(str(repo / 'build.py'))['brand_macos_public_app']
+        with tempfile.TemporaryDirectory() as directory:
+            contents = Path(directory) / 'Contents'
+            assets = contents / 'Frameworks/App.framework/Resources/flutter_assets/assets'
+            assets.mkdir(parents=True)
+            (contents / 'Resources').mkdir()
+            (contents / 'Info.plist').write_bytes(plistlib.dumps({}))
+            (assets / 'icon.svg').write_bytes((repo / 'flutter/assets/icon.svg').read_bytes())
+            brand(directory)
+            image = ET.parse(assets / 'icon.svg').find('{http://www.w3.org/2000/svg}image')
+            self.assertIsNotNone(image)
+            href = image.attrib['{http://www.w3.org/1999/xlink}href']
+            self.assertEqual(href.split(',')[0], 'data:image/png;base64')
+            self.assertEqual(base64.b64decode(href.split(',')[1]), (repo / 'Packaging/AppIcon.png').read_bytes())
+            self.assertFalse((assets / 'icon.png').exists())
+
     def test_public_key_and_product_feed(self):
         stamp = self.stamp()
         self.assertEqual(stamp['GujoProductID'], 42)
