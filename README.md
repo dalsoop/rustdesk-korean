@@ -22,7 +22,7 @@
 
 ## 내려받기
 
-[Releases](https://github.com/dalsoop/rustdesk-korean/releases) 에서 받습니다. 시험판(`1.5.5-ko.N`)으로 내고 있습니다.
+[Releases](https://github.com/dalsoop/rustdesk-korean/releases) 에서 받습니다. `1.5.5-ko.N` 정식 릴리스로 내고 있습니다.
 
 | 플랫폼 | 파일 | 비고 |
 |---|---|---|

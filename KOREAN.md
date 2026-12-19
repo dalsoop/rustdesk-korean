@@ -31,7 +31,7 @@ ko.28 이하에서 ko.29로 교체할 때 두 사본을 함께 실행하지 마�
 
 - 소스: 이 저장소의 기본 브랜치 `feat/sync-upstream-1.5.0`
 - 내려받기: [Releases](https://github.com/dalsoop/rustdesk-korean/releases). 플랫폼별 파일은 [README](README.md#내려받기) 에 있습니다
-- 상태: 시험판(prerelease)입니다. 아래 "시험한 범위" 밖에서는 확인하지 않았습니다.
+- 상태: GitHub 정식 릴리스(Latest)로 냅니다. 아래 "시험한 범위" 밖에서는 확인하지 않았습니다.
 
 ## 무엇이 다른가
 

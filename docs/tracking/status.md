@@ -2,6 +2,15 @@ This file is written in English only.
 
 # Status (2026-12-02)
 
+## Latest release (checked 2026-12-20)
+
+`1.5.5-ko.41` (2026-12-18, Windows artwork) is GitHub Latest, on `5179f3c7`. Since ko.9 every published GitHub
+release is a regular release, not a prerelease. Published GitHub releases from ko.9 on are `1.5.0-ko.9` to
+`1.5.0-ko.29` and `1.5.5-ko.38` to `1.5.5-ko.41`; `1.5.5-ko.37` is still a GitHub draft (its tag is on `01f28219`);
+`1.5.5-ko.31` and `1.5.5-ko.33` to `1.5.5-ko.36` are tags only (Linux and Crosswall Support builds,
+`docs/crosswall-support.md`); ko.30 and ko.32 have no tag. GUJO RustDesk on m5m1 and m5m2 is the ko.41 build
+(`CFBundleVersion` 7341). The sections below are dated records.
+
 ## Released
 
 | Area | State | Evidence |
@@ -9,14 +18,14 @@ This file is written in English only.
 | Android Korean soft keyboard (grapheme diff, 두벌식 to Linux, F19/F24, 한/영 button) | released since ko.1–ko.4 | 3 Flutter test files run in CI on push (green 2026-11-17); checked by hand on a Galaxy Z Fold to macOS (ko.1) and to Pop!_OS COSMIC/fcitx5 (ko.3) |
 | Desktop 한/영 → peer OS key, macOS input-source switch, local hotkey pause | released ko.5–ko.10 | Rust unit tests: 26 in `hangul_key` run in CI (`fork-rust-tests.yml`, push and PRs); `platform::macos` (13, input source and hotkey flags) Mac-only; all passed on m5m1 2026-11-21 at 223d2e56; never tested with a Windows peer |
 | Fork update check | released ko.11 | Rust unit tests `fork_update` (4), `updater` (3) run in CI (push and PRs); passed on m5m1 2026-11-21 |
-| ranode (on-prem + internet tabs, onboarding, sections, identity, optional Tailscale, public sign-in) | released up to ko.24 (latest release, 2026-11-22) | Flutter tests `tailscale_test`, `public_onprem_test` run in CI on push and PRs. ko.22 signed build checked live on m5m1 (opened with `open -b` and from a terminal: device list and "Tailscale: … 연결됨") and on m5m2 after install (device list); ko.23 signed build checked live on m5m1 (below) |
+| ranode (on-prem + internet tabs, onboarding, sections, identity, optional Tailscale, public sign-in) | released up to ko.24 (2026-11-22) | Flutter tests `tailscale_test`, `public_onprem_test` run in CI on push and PRs. ko.22 signed build checked live on m5m1 (opened with `open -b` and from a terminal: device list and "Tailscale: … 연결됨") and on m5m2 after install (device list); ko.23 signed build checked live on m5m1 (below) |
 | ranode incoming from the tailnet (Tailscale interface and return route, IPv6 tailnet range, permanent password only, exclusive 21118, left-pane card) | released ko.23 (2026-11-21); receiving on m5m1 and m5m2 since their cutovers (2026-11-22) | Rust tests `public_flavor` passed on m5m1 at 80d94a8b and 6b6ed6c7 and in CI. Live on m5m1 and m5m2 after the cutovers: below ("ko.24 release and m5m1 cutover", "m5m2 cutover") |
 | ranode incoming by RustDesk ID, per-Mac incoming policy, relayed incoming refused, ID on the card | released ko.24 (2026-11-22) | Fork Rust tests (42) and `platform::macos` (13) passed on m5m1 at 6b6ed6c7; CI green. Live on m5m1: below |
 | Windows msi Cancel fix (issue #10, error 2866) | released ko.23 | msi built in CI. Checked live on 2026-11-22 with the ko.24 msi on a Windows 11 VM over an exe-installed RustDesk: full UI showed the "uninstall it first" dialog and Cancel ended setup with 1602, no 2866 in the log or the MsiInstaller events; `/qn` failed with 1603 and the `BlockSelfInstalledApp` message (issue #10 comment) |
 | Main app shown as "RustDesk (for korean)" | released ko.19 | installed on the owner's Macs |
 | ranode user-session server agent (`--server-agent-plist`, decision 0011): receiving without the window | released ko.28 (2026-12-02, on b3d85c0f, merge of PR #57); agent with `KeepAlive` on m5m1 and m5m2 since mac-home !284 (merge 8de23f19, 2026-12-18; mac-home README "GUJO RustDesk server agent"); m1m2 pending its ko.40 handover; m1m1 and m2m1 still start ranode with the one-shot login item | `cargo test --lib public_flavor` on m5m1 (10 passed). Live on m5m2 after the machine-setup install: the agent's `--server` is the only 21118 listener, the window is its IPC client, ending the window keeps 21118, `kill -KILL` of the `--server` is restarted by launchd within 4 s, a session from m5m1's ranode by Tailscale address reached the screen (video service started), a TCP connection to the LAN address got "Your ip is blocked by the peer". Not yet shown: an update with the agent already loaded (ko.28 → ko.29) |
 
-## Merged, not released
+## ko.25 to ko.27 (released 2026-11-22, 2026-11-26 and 2026-11-27)
 
 - ko.27 (`version: 1.5.0+6827`): the controlled Mac's 한/영 switch posts no Fn key event (two quick
   presses opened Dictation), and the controlling Mac reads its Caps Lock and 🌐 settings when a remote
@@ -39,6 +48,9 @@ This file is written in English only.
   machine-setup install. Rust: ranode `cargo check --features flutter` and the fork tests on m5m1.
 
 ## Automatic release (2026-11-22)
+
+Retired on 2026-12-03 with the machine-setup repository: releases are by hand (`docs/operations.md` "By hand"), and
+the watch is gone from m5m1 (checked 2026-12-20). The rest of this section is the record of how it was checked.
 
 From ko.25 a merged version bump is released without a person: the m5m1 watch job (machine-setup
 repo, `rustdesk-release-watch`) runs `res/release-ko.py` on the branch head (docs/operations.md

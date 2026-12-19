@@ -109,13 +109,11 @@ signing key or a publishing token; assembly, checks and the GitHub release happe
 
 ### Automatic release (retired 2026-12-03)
 
-The owner retired the machine-setup repository on 2026-12-03 (session m5m1-46); the watch below is
-being removed from m5m1 with it (`docs/tracking/findings.md` "No automatic release trigger"). Merging a
-version PR is no longer a release to rely on: release by hand ("By hand" below). Until the watch's
-job `net.ranode.dotfiles.rustdesk-release-watch` is confirmed absent from launchd's GUI domain on
-m5m1 (`launchctl list` has no such label; a deleted plist alone does not unload it) and no run of it
-is active, create its stop file before a hand run, as "By hand" says. What follows describes how the retired
-watch worked; the driver steps, checks, notes and work folder still apply to a hand run.
+The owner retired the machine-setup repository on 2026-12-03 (session m5m1-46), and the watch below
+went with it: on 2026-12-20 m5m1 had neither its label in `launchctl list` nor its plist
+(`docs/tracking/findings.md` "No automatic release trigger"). Merging a version PR is not a release:
+release by hand ("By hand" below). What follows describes how the retired watch worked; the driver
+steps, checks, notes and work folder still apply to a hand run.
 
 To release ko.N, merge the PR that sets `version: 1.5.5+73NN` in `flutter/pubspec.yaml` (with the
 KOREAN.md notes and, optionally, `res/release-notes/1.5.5-ko.N.md`) into `feat/sync-upstream-1.5.0`.
@@ -201,16 +199,13 @@ later run for the same ko.N on another commit is refused, so a different commit 
 `gh release edit` checks `--verify-tag` only together with `--tag`, which the driver therefore passes.
 
 `--dry-run` also runs for a release that exists and compares its files with the published ones.
-Before a hand run on a ko.N the watch has not released yet, create the stop file above: otherwise the
-watch publishes a `--draft-only` draft at its next tick, and a run on another commit of the same ko.N
-moves the watch's release folder aside (kept as `1.5.5-ko.N.<commit>-<time>`). The driver accepts
+A run on another commit of a ko.N that already has a release folder moves that folder aside (kept as
+`1.5.5-ko.N.<commit>-<time>`). The driver accepts
 only a state the branch itself had (the result of a merged change), never a commit from inside one: up
 to the first commit made in the canonical repository that is a first-parent commit (the merge commit of
 a pull request); after it, the head of a merged merge request as the canonical repository records it
 (merge requests are merged fast-forward there, so the first-parent line alone no longer tells).
 Exit 0 done, 1 failed (see `~/work/rdk-release/1.5.5-ko.N/logs/`), 2 refused, 75 waiting.
-While the retired watch is still installed, `launchctl kickstart gui/$(id -u)/net.ranode.dotfiles.rustdesk-release-watch`
-runs one tick of it now.
 
 The steps it automates:
 
@@ -240,8 +235,9 @@ The steps it automates:
    `.sha256` for each, then create GitHub release `1.5.5-ko.N` on that commit with the macOS zips,
    Windows/Linux files, APK, and every `.sha256`; title in Korean naming what changed. The driver
    creates it as a draft and marks it Latest after the checks above (every release is meant to reach
-   the update check; to hold one back, stop the watch before merging the version PR).
-6. Roll out: the owner's Macs pin version + sha256 per app in their machine-setup repo; the office
+   the update check; to hold one back, do not run the driver on it).
+6. Roll out: the owner's Macs get GUJO RustDesk through mac-home (README "Installing apps on a Mac": GUJO Cloud
+   Apps on some Macs, a pinned vendor copy on the others); the office
    Linux server pins `versions.rustdesk` (`1.5.5+koN`), sha256 and URL in its infrastructure repo.
 
 ### Linux-only flavors (Crosswall)

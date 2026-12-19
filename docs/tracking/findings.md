@@ -5,12 +5,10 @@ This file is written in English only.
 ## No automatic release trigger (from 2026-12-03)
 
 - The machine-setup repository's release watch (`net.ranode.dotfiles.rustdesk-release-watch` on m5m1, which ran
-  `res/release-ko.py` on the branch head every 15 minutes) is being removed: the owner retired that repository on
-  2026-12-03 (session m5m1-46). Its removal from m5m1 was not yet confirmed when this was written (its LaunchAgent
-  plist was still there); it counts as gone only when its label is absent from launchd's GUI domain and no run of it
-  is active. Merging a `version:` bump is no longer to be relied on as a release; `docs/operations.md`
-  "Automatic release (retired 2026-12-03)" describes the watch, and its stop file stays the precaution before a hand
-  run while it is installed.
+  `res/release-ko.py` on the branch head every 15 minutes) is gone: the owner retired that repository on 2026-12-03
+  (session m5m1-46), and on 2026-12-20 `launchctl list` on m5m1 had no such label, its LaunchAgent plist was gone and
+  so was `~/.config/rustdesk-release-watch`. Merging a `version:` bump is not a release; `docs/operations.md`
+  "Automatic release (retired 2026-12-03)" describes how the watch worked.
 - Until the owner's replacement exists, release by hand on the release Mac (`docs/operations.md` "By hand"). Give the
   driver a wait longer than the Windows build (about 13 minutes; its default `--wait-seconds 10800` does), so one run
   goes from the sync MR to the published release (`docs/tracking/records/261202-release-speedup.md`).
