@@ -248,7 +248,7 @@ class _PublicIntroCardState extends State<PublicIntroCard> {
         children: [
           if (at > 0) Text(text.substring(0, at), style: line),
           Row(mainAxisSize: MainAxisSize.min, children: [
-            Flexible(child: Text(at < 0 ? text : value, style: line)),
+            Flexible(child: Text(at < 0 ? text : text.substring(at), style: line)),
             copyButton(value),
           ]),
         ],
