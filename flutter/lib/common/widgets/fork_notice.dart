@@ -3,6 +3,7 @@ import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/crosswall.dart';
+import 'package:flutter_hbb/common/public_layout.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -28,6 +29,15 @@ bool offerPeerSource(dynamic text) {
 class ForkNotice extends StatelessWidget {
   const ForkNotice({super.key});
 
+  // Flush with the notice text above, in the link colour, not indented grey.
+  static final ButtonStyle _linkStyle = TextButton.styleFrom(
+    foregroundColor: MyTheme.accent,
+    padding: EdgeInsets.zero,
+    minimumSize: const Size(0, 32),
+    alignment: Alignment.centerLeft,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
+
   static void show(BuildContext context) {
     showDialog<void>(
       context: context,
@@ -47,15 +57,18 @@ class ForkNotice extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(translate(isCrosswallSupport ? 'crosswall_notice' : 'fork_notice')),
+        Text(keepKoreanWords(
+            translate(isCrosswallSupport ? 'crosswall_notice' : 'fork_notice'))),
         TextButton.icon(
-          icon: const Icon(Icons.code),
+          style: _linkStyle,
+          icon: const Icon(Icons.code, size: 18),
           label:
               Text('${translate('fork_source')} · ${source.split('/').last}'),
           onPressed: () => launchUrl(Uri.parse(source)),
         ),
         SelectableText(source),
         TextButton(
+          style: _linkStyle,
           child: const Text('GNU AGPL-3.0'),
           onPressed: () => showDialog<void>(
             context: context,

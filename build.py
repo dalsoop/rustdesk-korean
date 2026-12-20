@@ -1003,7 +1003,7 @@ def build_flutter_dmg(version, features):
     credits = os.path.join(flutter_build_dir, macos_app_bundle(), 'Contents', 'Resources', 'Credits.html')
     with open(credits, 'w', encoding='utf-8') as f:
         tag = f'{version}-ko.{get_ko_release()}'
-        f.write('<meta charset="utf-8"><center>Modified by GUJO, 2026-12-17. Based on RustDesk; '
+        f.write('<meta charset="utf-8"><center>Modified by GUJO, 2026-12-21. Based on RustDesk; '
                 'not made or endorsed by the RustDesk project.<br>'
                 f'<a href="https://github.com/dalsoop/rustdesk-korean/tree/{tag}">Source code ({tag})</a>'
                 f' · <a href="https://github.com/dalsoop/rustdesk-korean/blob/{tag}/LICENCE">AGPL-3.0</a></center>')

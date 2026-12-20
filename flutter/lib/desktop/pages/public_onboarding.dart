@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/public_layout.dart';
 import 'package:flutter_hbb/common/tailscale.dart';
 import 'package:flutter_hbb/common/widgets/login.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -58,7 +59,7 @@ void showPublicWelcome(void Function(bool internet) onChoose,
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(translate('public_welcome_tip')),
+          Text(keepKoreanWords(translate('public_welcome_tip'))),
           const SizedBox(height: 14),
           _choiceCard(context, Icons.lan_outlined, 'Connect to team devices',
               'public_onprem_choice_tip', () => finish(false)),
@@ -66,7 +67,7 @@ void showPublicWelcome(void Function(bool internet) onChoose,
           _choiceCard(context, Icons.public, 'Connect over the internet',
               'public_internet_choice_tip', () => finish(true)),
           const SizedBox(height: 14),
-          Text(translate('public_incoming_tip'), style: hint),
+          Text(keepKoreanWords(translate('public_incoming_tip')), style: hint),
         ],
       ),
       actions: [
@@ -92,9 +93,10 @@ void _showInternetOnlyWelcome() {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(translate('public_welcome_internet_tip')),
+          Text(keepKoreanWords(translate('public_welcome_internet_tip'))),
           const SizedBox(height: 14),
-          Text(translate('public_incoming_no_tailscale_tip'), style: hint),
+          Text(keepKoreanWords(translate('public_incoming_no_tailscale_tip')),
+              style: hint),
         ],
       ),
       actions: [dialogButton('Start', onPressed: finish)],
@@ -127,7 +129,7 @@ Widget _choiceCard(BuildContext context, IconData icon, String title,
                 Text(translate(title),
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                Text(translate(tip),
+                Text(keepKoreanWords(translate(tip)),
                     style: TextStyle(fontSize: 12, color: theme.hintColor)),
               ],
             ),
@@ -160,8 +162,8 @@ class PublicAppLabel extends StatelessWidget {
       builder: (context, snapshot) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.public, size: 14, color: Color(0xFFFF8500)),
-          const SizedBox(width: 4),
+          loadIcon(16),
+          const SizedBox(width: 6),
           const Text(kPublicAppDisplayName,
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
           if (snapshot.hasData) const SizedBox(width: 6),
@@ -237,65 +239,68 @@ class _PublicIntroCardState extends State<PublicIntroCard> {
             ),
           ),
         );
+    // A value and its copy button as one run of text, so the button follows
+    // the value even when the line wraps; the word joiner keeps them together.
+    Widget copyLine(String text, String value) => Text.rich(
+          TextSpan(children: [
+            TextSpan(text: '$text\u2060'),
+            WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: copyButton(value)),
+          ]),
+          style: line,
+        );
     return Padding(
-      padding: const EdgeInsets.only(left: 20, right: 16, top: 16, bottom: 5),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(translate('Receive connections on this Mac'),
-              style: theme.textTheme.titleLarge),
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
-          Text(translate('public_incoming_tip'),
-              style: theme.textTheme.bodySmall),
-          const SizedBox(height: 10),
-          if (hasId)
-            Row(
-              children: [
-                Flexible(
-                  child: Text('${translate('ID')}: $id', style: line),
-                ),
-                copyButton(id),
-              ],
-            ),
-          if (hasId) const SizedBox(height: 6),
+          if (hasId) copyLine('${translate('ID')}: $id', id),
+          if (hasId) const SizedBox(height: 4),
           if (ip != null)
-            Row(
-              children: [
-                Flexible(
-                  child: Text(translate('public_incoming_address_{$ip}'),
-                      style: line),
-                ),
-                copyButton(ip),
-              ],
-            )
+            copyLine(translate('public_incoming_address_{$ip}'), ip)
           else
             Text(
-                translate(_tailscaleStateUnsettled(snapshot?.state)
+                keepKoreanWords(translate(_tailscaleStateUnsettled(snapshot?.state)
                     ? 'public_incoming_checking_tailscale'
-                    : 'public_incoming_needs_tailscale'),
+                    : 'public_incoming_needs_tailscale')),
                 style: line),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
               translate(_passwordSet
                   ? 'public_password_set'
                   : 'public_password_not_set'),
               style: line),
-          TextButton(
-            style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () =>
-                setPasswordDialog(notEmptyCallback: _readPasswordSet),
-            child: Text(translate('Set permanent password')),
-          ),
           if (Get.isRegistered<RxBool>(tag: 'stop-service'))
             Obx(() => Get.find<RxBool>(tag: 'stop-service').value
-                ? Text(translate('public_incoming_stopped'),
+                ? Text(keepKoreanWords(translate('public_incoming_stopped')),
                     style: line.copyWith(color: theme.colorScheme.error))
                 : const SizedBox.shrink()),
           // Read on every rebuild (each Tailscale read): another app holding
           // the direct port means nothing reaches this app until it restarts.
           if (bind.mainPublicDirectPortBusy())
-            Text(translate('public_incoming_port_busy'),
+            Text(keepKoreanWords(translate('public_incoming_port_busy')),
                 style: line.copyWith(color: theme.colorScheme.error)),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                  textStyle: const TextStyle(fontSize: 13),
+                  padding: const EdgeInsets.symmetric(vertical: 10)),
+              onPressed: () =>
+                  setPasswordDialog(notEmptyCallback: _readPasswordSet),
+              child: Text(translate('Set permanent password')),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(keepKoreanWords(translate('public_incoming_tip')),
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.hintColor, height: 1.45)),
         ],
       ),
     );
@@ -394,7 +399,7 @@ class PublicTailscaleGuide extends StatelessWidget {
                   style: const TextStyle(
                       fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              Text(translate(tip),
+              Text(keepKoreanWords(translate(tip)),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, color: theme.hintColor)),
               const SizedBox(height: 16),
@@ -451,7 +456,7 @@ void showPublicPeerHelp(String deviceName, PublicPeerProblem problem) {
   gFFI.dialogManager.show((setState, close, context) {
     return CustomAlertDialog(
       title: Text(deviceName),
-      content: Text(translate(tip)),
+      content: Text(keepKoreanWords(translate(tip))),
       actions: [dialogButton('OK', onPressed: close)],
       onSubmit: close,
       onCancel: close,
@@ -521,7 +526,7 @@ class PublicInternetLoginBanner extends StatelessWidget {
             const Icon(Icons.info_outline, color: MyTheme.accent),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(translate('public_internet_login_tip'),
+              child: Text(keepKoreanWords(translate('public_internet_login_tip')),
                   style: const TextStyle(fontSize: 13)),
             ),
             const SizedBox(width: 8),

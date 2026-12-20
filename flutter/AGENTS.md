@@ -9,7 +9,8 @@ card: this Mac's RustDesk ID with a copy button, shown only when `gFFI.serverMod
 is non-empty and not `translate('Generating ...')`, the card listening to `gFFI.serverModel`;
 own Tailscale IPv4 from `Tailscale.latest`; password status and dialog; stopped-service line; never
 the one-time password), `lib/common/tailscale.dart` (CLI runner, states,
-reachability), `public_onprem.dart` (recents/favourites records), `public_login.dart`,
+reachability), `public_onprem.dart` (recents/favourites records), `public_layout.dart` (card widths that
+fill a row, `keepKoreanWords`), `public_login.dart`,
 `tailscale_range.dart` (no `dart:io`, compiled for web too). Korean input:
 `lib/models/soft_keyboard_input_utils.dart`, `hangul_dubeolsik.dart`, `korean_toggle_key.dart`,
 `lib/mobile/pages/remote_page.dart`, `lib/desktop/widgets/remote_toolbar.dart` (input source 1/2
@@ -48,6 +49,11 @@ Not this module's scope: upstream pages beyond thin `bind.mainIsPublicFlavor()` 
 - `PublicIntroCard` has no timer: it rebuilds on `Tailscale.latest` (kept fresh on every tab by the
   home page's 30 s re-read) and reads `bind.mainPublicDirectPortBusy()` on each build; its texts
   must say only what `public_flavor` enforces (Tailscale-only path, permanent password or click).
+- Korean text that the ranode pages lay out themselves goes through `keepKoreanWords` (word joiners
+  around Hangul), so lines break only at spaces; strings stay unchanged in `src/lang/`.
+- The home window keeps a minimum size (`_kMinWindowSize` in `public_home.dart`, set in
+  `PublicHomePage.initState`) that fits the 220 px left pane, two device cards and the tab bar.
+  Device cards share one width per row (`onPremCardWidth`) and a minimum height (`_kCardMinHeight`).
 - Soft keyboard: F19 is never re-sent inside a word; diffs are by grapheme cluster.
 
 ## Tests

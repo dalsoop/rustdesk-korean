@@ -1,7 +1,9 @@
+import 'package:flutter_hbb/common/public_layout.dart';
 import 'package:flutter_hbb/common/public_login.dart';
 import 'package:flutter_hbb/common/public_onprem.dart';
 import 'package:flutter_hbb/common/tailscale.dart';
 import 'package:flutter_hbb/common/tailscale_range.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _home = TailscaleProfile(
@@ -112,5 +114,46 @@ void main() {
     expect(isPublicLoginRequiredError('Login required for public server'),
         isTrue);
     expect(isPublicLoginRequiredError('Remote desktop is offline'), isFalse);
+  });
+
+  test('device cards fill each row of the pane', () {
+    for (final available in [516.0, 900.0, 1046.0, 1396.0]) {
+      final width = onPremCardWidth(available);
+      final columns =
+          ((available + kOnPremCardSpacing) / (width + kOnPremCardSpacing))
+              .round();
+      expect(width, greaterThanOrEqualTo(kOnPremCardMinWidth));
+      expect(columns * width + (columns - 1) * kOnPremCardSpacing,
+          closeTo(available, 0.001));
+    }
+    expect(onPremCardWidth(200), 200);
+  });
+
+  test('Korean text breaks only between words', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const text = '같은 Tailscale 망의 기기가 이 Mac의 주소로 접속하고, '
+        '영구 비밀번호를 넣거나 이 Mac이 허용하면 들어옵니다.';
+    // Where each line starts, as offsets into [text] (joiners not counted).
+    List<int> lineStarts(String shown) {
+      final painter = TextPainter(
+          text: TextSpan(text: shown, style: const TextStyle(fontSize: 12)),
+          textDirection: TextDirection.ltr)
+        ..layout(maxWidth: 150);
+      final starts = <int>[];
+      var offset = 0;
+      while (offset < shown.length) {
+        final line = painter.getLineBoundary(TextPosition(offset: offset));
+        starts.add(shown.substring(0, line.start).replaceAll('\u2060', '').length);
+        offset = line.end > offset ? line.end : offset + 1;
+      }
+      return starts;
+    }
+
+    bool insideWord(int i) => i > 0 && text[i - 1] != ' ' && text[i] != ' ';
+    expect(lineStarts(text).any(insideWord), isTrue,
+        reason: 'without the fix a line starts inside a word');
+    final kept = lineStarts(keepKoreanWords(text));
+    expect(kept.length, greaterThan(2));
+    expect(kept.where(insideWord), isEmpty);
   });
 }

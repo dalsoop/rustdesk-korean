@@ -335,7 +335,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("public_incoming_port_busy", "Not receiving connections now: another app (such as the main RustDesk app) holds port 21118. Quit it, then start this app again."),
         ("public_incoming_no_tailscale_tip", "Other devices can connect to this Mac only through Tailscale. Install Tailscale on this Mac to receive connections from devices in your tailnet."),
         ("fork_source", "Source code"),
-        ("fork_notice", "Modified by GUJO on 2026-12-13: Korean input and branding. Based on RustDesk; not made or endorsed by the RustDesk project. Distributed under GNU AGPL-3.0 without warranty."),
+        ("fork_notice", "Modified by GUJO on 2026-12-21: Korean input, branding and screen layout. Based on RustDesk; not made or endorsed by the RustDesk project. Distributed under GNU AGPL-3.0 without warranty."),
         ("crosswall_notice", "Crosswall Support is a modified build of RustDesk, changed on 2026-12-13 for attended remote support on managed Linux desktops. Not made or endorsed by the RustDesk project. Distributed under GNU AGPL-3.0 without warranty."),
         ("crosswall_requester_id", "Requester ID (unverified)"),
         ("crosswall_prompt_warning", "Accept only if you asked for help and Crosswall support is on the phone with you now. Crosswall never calls first to ask you to accept."),

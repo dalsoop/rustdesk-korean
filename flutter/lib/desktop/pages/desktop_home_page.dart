@@ -187,22 +187,19 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     return ChangeNotifierProvider.value(
       value: gFFI.serverModel,
       child: Container(
-        width: 200.0,
+        width: 220.0,
         color: Theme.of(context).colorScheme.background,
-        child: Column(
-          children: [
-            SingleChildScrollView(
-              controller: _leftPaneScrollController,
-              child: Column(
-                children: [
-                  Align(alignment: Alignment.center, child: loadLogo()),
-                  const PublicIntroCard(),
-                  Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
-                ],
-              ),
-            ),
-            Expanded(child: Container()),
-          ],
+        // Scrolls when the help cards do not fit, instead of cutting off the
+        // password button below them.
+        child: SingleChildScrollView(
+          controller: _leftPaneScrollController,
+          child: Column(
+            children: [
+              Align(alignment: Alignment.center, child: loadLogo()),
+              const PublicIntroCard(),
+              Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+            ],
+          ),
         ),
       ),
     );

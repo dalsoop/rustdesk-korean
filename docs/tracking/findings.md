@@ -2,6 +2,27 @@ This file is written in English only.
 
 # Findings
 
+## GUJO RustDesk screen items left after ko.42 (2026-12-21)
+
+- Condition: the ko.42 layout pass (home window, left pane, About links) left these, each seen on m5m1:
+  - The macOS menu bar stays English on a Korean system (Edit, View, Window, Help, About, Hide, Quit)
+    and "Preferences…" is disabled, so ⌘, does nothing; Settings is only the small ≡ at the right of
+    the title bar. Upstream's `MainMenu.xib` has no Korean localization and no Preferences action.
+  - Settings → Security still offers the one-time password options, while ranode accepts only the
+    permanent password (decision 0008) and its left pane says so.
+  - A device can move between sections while its RustDesk check is re-run (every 30 s), so cards jump.
+  - The internet tab (upstream's connection page) shows an empty, unlabeled area when there are no
+    recent sessions; the peer tabs are icons only.
+  - About keeps upstream's "Privacy Statement" and "Website" links to rustdesk.com and upstream's slogan;
+    the privacy statement still applies to the internet tab, which uses RustDesk's public server.
+  - The Tailscale relay is shown by its region code ("중계 경로 tok").
+- Blast radius: cosmetic or confusing; nothing blocks use.
+- Why not now: each needs an upstream file change (menu, security page, connection page) or new state
+  (stable sections), beyond the thin-hook rule for one layout release.
+- Approach: localize `MainMenu.xib` through a `ko.lproj` strings file and wire Preferences to the
+  settings tab; hide the one-time password group in the public flavor; keep a device in its section
+  while a re-check of an unchanged device runs.
+
 ## No automatic release trigger (from 2026-12-03)
 
 - The machine-setup repository's release watch (`net.ranode.dotfiles.rustdesk-release-watch` on m5m1, which ran

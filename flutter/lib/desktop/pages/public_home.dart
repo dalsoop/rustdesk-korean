@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
+import 'package:flutter_hbb/common/public_layout.dart';
 import 'package:flutter_hbb/common/public_onprem.dart';
 import 'package:flutter_hbb/common/tailscale.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -14,8 +15,13 @@ import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/public_onboarding.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
+import 'package:window_manager/window_manager.dart';
 
-const double _kCardWidth = 240;
+// Room for the left pane, two device cards and the tab bar; below it the
+// tab bar, search field and status line were cut off or overlapped.
+const Size _kMinWindowSize = Size(780, 540);
+// The tallest usual card (with its RustDesk ID line), so a row of cards is even.
+const double _kCardMinHeight = 113;
 const Set<OnPremSection> _kFoldedByDefault = {
   OnPremSection.missing,
   OnPremSection.offline,
@@ -84,6 +90,7 @@ class _PublicHomePageState extends State<PublicHomePage>
         bind.getLocalFlutterOption(k: kOptionPublicOnPremRustDeskMemos));
     _search.addListener(() => setState(() {}));
     WidgetsBinding.instance.addObserver(this);
+    windowManager.setMinimumSize(_kMinWindowSize);
     _refresh();
     _setupPoll = Timer.periodic(_kSetupPollInterval, (_) => _recheck());
     if (!publicWelcomeDone) {
@@ -394,8 +401,11 @@ class _PublicHomePageState extends State<PublicHomePage>
       height: _kStatusBarHeight,
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Text(text, style: const TextStyle(fontSize: 14))
-            .marginOnly(left: 14),
+        child: Text(text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14))
+            .marginSymmetric(horizontal: 14),
       ),
     );
   }
@@ -440,6 +450,11 @@ class _PublicHomePageState extends State<PublicHomePage>
   Widget _buildProfilePicker(TailscaleSnapshot snapshot) {
     return DropdownButton<String>(
       value: _selectedProfileId,
+      isDense: true,
+      style: Theme.of(context)
+          .textTheme
+          .bodyMedium
+          ?.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
       underline: const SizedBox.shrink(),
       items: snapshot.profiles
           .map((p) => DropdownMenuItem<String>(
@@ -587,11 +602,7 @@ class _PublicHomePageState extends State<PublicHomePage>
     ).marginOnly(top: 14, bottom: 6);
     if (!open) return [header];
 
-    Widget cards(List<OnPremEntry> list) => Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: list.map((e) => _buildCard(context, e)).toList(),
-        );
+    Widget cards(List<OnPremEntry> list) => _cardGrid(context, list);
     final byKind = <OnPremDeviceKind, List<OnPremEntry>>{};
     for (final e in entries) {
       byKind
@@ -708,17 +719,12 @@ class _PublicHomePageState extends State<PublicHomePage>
           ),
           if (records.isNotEmpty) const SizedBox(height: 16),
           if (records.isNotEmpty)
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: records
-                  .map((r) => _buildCard(
-                        context,
-                        OnPremEntry(device: null, record: r),
-                        inactiveProfile: true,
-                      ))
-                  .toList(),
-            ),
+            _cardGrid(
+                context,
+                records
+                    .map((r) => OnPremEntry(device: null, record: r))
+                    .toList(),
+                inactiveProfile: true),
         ],
       ),
     );
@@ -812,8 +818,24 @@ class _PublicHomePageState extends State<PublicHomePage>
         toggleOnPremFavorite(_records, profile, entry.name, entry.connectIp));
   }
 
-  Widget _buildCard(BuildContext context, OnPremEntry entry,
+  /// The cards of one group, stretched so each row fills the pane's width.
+  Widget _cardGrid(BuildContext context, List<OnPremEntry> list,
       {bool inactiveProfile = false}) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final width = onPremCardWidth(constraints.maxWidth);
+      return Wrap(
+        spacing: kOnPremCardSpacing,
+        runSpacing: kOnPremCardSpacing,
+        children: list
+            .map((e) => _buildCard(context, e,
+                width: width, inactiveProfile: inactiveProfile))
+            .toList(),
+      );
+    });
+  }
+
+  Widget _buildCard(BuildContext context, OnPremEntry entry,
+      {required double width, bool inactiveProfile = false}) {
     final device = entry.device;
     final dimmed = device == null;
     final profile = inactiveProfile
@@ -830,7 +852,8 @@ class _PublicHomePageState extends State<PublicHomePage>
     final ip = device?.ipv4 ?? entry.record?.lastIp ?? '';
     final rustDeskId = device == null ? '' : _rustDeskIdOf(device);
     final card = Container(
-      width: _kCardWidth,
+      width: width,
+      constraints: const BoxConstraints(minHeight: _kCardMinHeight),
       padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       decoration: BoxDecoration(
         color: theme.colorScheme.background,
@@ -1022,6 +1045,7 @@ class _PublicHomePageState extends State<PublicHomePage>
                   device.online && _tailscaleLine(device).isNotEmpty
                       ? '${translate('Online')} · ${_tailscaleLine(device)}'
                       : translate(device.online ? 'Online' : 'Offline'),
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12)),
             ),
