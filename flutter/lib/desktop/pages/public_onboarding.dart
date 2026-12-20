@@ -239,17 +239,22 @@ class _PublicIntroCardState extends State<PublicIntroCard> {
             ),
           ),
         );
-    // A value and its copy button as one run of text, so the button follows
-    // the value even when the line wraps; the word joiner keeps them together.
-    Widget copyLine(String text, String value) => Text.rich(
-          TextSpan(children: [
-            TextSpan(text: '$text\u2060'),
-            WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: copyButton(value)),
+    // The value and its copy button move to the next line together when the
+    // line is too narrow, instead of the button standing alone on a line.
+    Widget copyLine(String text, String value) {
+      final at = text.lastIndexOf(value);
+      return Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (at > 0) Text(text.substring(0, at), style: line),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: Text(at < 0 ? text : value, style: line)),
+            copyButton(value),
           ]),
-          style: line,
-        );
+        ],
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 8),
       child: Column(
