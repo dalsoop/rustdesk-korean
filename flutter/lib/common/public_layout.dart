@@ -4,14 +4,17 @@
 const double kOnPremCardMinWidth = 240;
 const double kOnPremCardSpacing = 12;
 
-/// Width of each device card so that the cards of a row fill [available]
-/// exactly: as many columns as fit at [kOnPremCardMinWidth], then stretched.
+/// Width of each device card so that the cards of a row fill [available]:
+/// as many columns as fit at [kOnPremCardMinWidth], then stretched. Rounded
+/// down to whole pixels, because Wrap adds the widths one by one and a sum a
+/// rounding error above [available] would push the last card to a new row.
 double onPremCardWidth(double available) {
   if (available <= kOnPremCardMinWidth) return available < 0 ? 0 : available;
   final columns = ((available + kOnPremCardSpacing) /
           (kOnPremCardMinWidth + kOnPremCardSpacing))
       .floor();
-  return (available - kOnPremCardSpacing * (columns - 1)) / columns;
+  return ((available - kOnPremCardSpacing * (columns - 1)) / columns)
+      .floorToDouble();
 }
 
 final RegExp _hangulWordInside = RegExp(

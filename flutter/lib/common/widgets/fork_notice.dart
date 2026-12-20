@@ -35,7 +35,6 @@ class ForkNotice extends StatelessWidget {
     padding: EdgeInsets.zero,
     minimumSize: const Size(0, 32),
     alignment: Alignment.centerLeft,
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
   static void show(BuildContext context) {

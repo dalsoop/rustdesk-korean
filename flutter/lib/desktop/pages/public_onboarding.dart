@@ -291,7 +291,8 @@ class _PublicIntroCardState extends State<PublicIntroCard> {
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
                   textStyle: const TextStyle(fontSize: 13),
-                  padding: const EdgeInsets.symmetric(vertical: 10)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
               onPressed: () =>
                   setPasswordDialog(notEmptyCallback: _readPasswordSet),
               child: Text(translate('Set permanent password')),

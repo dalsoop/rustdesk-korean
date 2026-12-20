@@ -188,6 +188,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       value: gFFI.serverModel,
       child: Container(
         width: 220.0,
+        height: double.infinity,
         color: Theme.of(context).colorScheme.background,
         // Scrolls when the help cards do not fit, instead of cutting off the
         // password button below them.

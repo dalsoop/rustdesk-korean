@@ -117,15 +117,20 @@ void main() {
   });
 
   test('device cards fill each row of the pane', () {
-    for (final available in [516.0, 900.0, 1046.0, 1396.0]) {
+    // Pane width -> cards per row; 760 once lost its third card to rounding.
+    final cases = {516.0: 2, 760.0: 3, 900.0: 3, 1046.0: 4, 1396.0: 5};
+    cases.forEach((available, columns) {
       final width = onPremCardWidth(available);
-      final columns =
-          ((available + kOnPremCardSpacing) / (width + kOnPremCardSpacing))
-              .round();
       expect(width, greaterThanOrEqualTo(kOnPremCardMinWidth));
-      expect(columns * width + (columns - 1) * kOnPremCardSpacing,
-          closeTo(available, 0.001));
-    }
+      // Laid out the way Wrap does it: one card after another.
+      var used = width;
+      for (var i = 1; i < columns; i++) {
+        used = used + kOnPremCardSpacing + width;
+      }
+      expect(used, lessThanOrEqualTo(available), reason: '$available');
+      expect(used + kOnPremCardSpacing + width, greaterThan(available));
+      expect(available - used, lessThan(columns), reason: 'gap at $available');
+    });
     expect(onPremCardWidth(200), 200);
   });
 
@@ -139,6 +144,7 @@ void main() {
           text: TextSpan(text: shown, style: const TextStyle(fontSize: 12)),
           textDirection: TextDirection.ltr)
         ..layout(maxWidth: 150);
+      addTearDown(painter.dispose);
       final starts = <int>[];
       var offset = 0;
       while (offset < shown.length) {
