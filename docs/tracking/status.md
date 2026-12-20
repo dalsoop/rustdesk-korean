@@ -2,14 +2,17 @@ This file is written in English only.
 
 # Status (2026-12-02)
 
-## Latest release (checked 2026-12-20)
+## Latest release (checked 2026-12-21)
 
-`1.5.5-ko.41` (2026-12-18, Windows artwork) is GitHub Latest, on `5179f3c7`. Since ko.9 every published GitHub
+`1.5.5-ko.42` (2026-12-21, home window layout: device cards fill each row, Korean text breaks only at spaces, left
+pane facts first, window minimum 780×540) is GitHub Latest, on `ba8b9cb1` (MR !26). Since ko.9 every published GitHub
 release is a regular release, not a prerelease. Published GitHub releases from ko.9 on are `1.5.0-ko.9` to
-`1.5.0-ko.29` and `1.5.5-ko.38` to `1.5.5-ko.41`; `1.5.5-ko.37` is still a GitHub draft (its tag is on `01f28219`);
+`1.5.0-ko.29` and `1.5.5-ko.38` to `1.5.5-ko.42`; `1.5.5-ko.37` is still a GitHub draft (its tag is on `01f28219`);
 `1.5.5-ko.31` and `1.5.5-ko.33` to `1.5.5-ko.36` are tags only (Linux and Crosswall Support builds,
-`docs/crosswall-support.md`); ko.30 and ko.32 have no tag. GUJO RustDesk on m5m1 and m5m2 is the ko.41 build
-(`CFBundleVersion` 7341). The sections below are dated records.
+`docs/crosswall-support.md`); ko.30 and ko.32 have no tag. Store product 332: dev release 716, stable release 717
+(approval 204, agent:m5m1). GUJO RustDesk on m5m1 is the ko.42 build (`CFBundleVersion` 7342, updated by Cloud Apps
+on 2026-12-21); m5m2 is still ko.41 (7341) until its next idle update. MR !27 (copy buttons stay with their value)
+is merged after ko.42 and ships with the next release. The sections below are dated records.
 
 ## Released
 
