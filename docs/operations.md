@@ -398,12 +398,24 @@ password for <address>". To drop an entry, remove its line from
 4. Start ranode, then `--set-permanent-password` from the vault (above).
 5. Verify once by ID from inside the office (Craft Macs) and by Tailscale IP.
 
-## Install by hand on a Mac
+## Install on a Mac
 
-From ko.29, back up the former public bundle outside Applications. Never start both copies.
-Where the user-session server agent is installed, arrange another access path first, boot out
-the agent before moving the app and regenerate it from the new executable path before loading
-it again (see “Server agent” above). Renaming the bundle does not update its absolute path.
+On our Macs (the machine-setup repo's Mac list: m5m1, m5m2, m1m1, m1m2, m2a1, m3u1) only GUJO
+Cloud Apps installs and updates ranode: internal product 332, bundle `net.ranode.rustdesk-public`,
+at `/Applications/GUJO Rustdesk.app`. Never install or replace it there by hand; a Mac without a
+Cloud Apps identity gets one first. m5m1, m5m2 and m3u1 are on Cloud Apps. m1m1, m1m2 and m2a1
+still carry the machine-setup repo's ko.29 vendor pin and move by that repo's handover (its README,
+"GUJO RustDesk" rows): migrate only an idle Mac, take it off the pin, release its handover hold.
+The bundle path stays the same across Cloud Apps updates, so the server agent (“Server agent”
+above) keeps pointing at it.
+
+### By hand, only on a Mac that is not ours
+
+Only for a Mac outside that list that has no Cloud Apps (the company Craft Macs). From ko.29, back
+up the former public bundle outside Applications. Never start both copies. Where the user-session
+server agent is installed, arrange another access path first, boot out the agent before moving the
+app and regenerate it from the new executable path before loading it again (see “Server agent”
+above). Renaming the bundle does not update its absolute path.
 
 ```sh
 ditto -x -k rustdesk-public-1.5.5-ko.N-macos-aarch64.zip /tmp/r && \
