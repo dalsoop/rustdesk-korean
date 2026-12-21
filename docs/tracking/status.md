@@ -4,15 +4,17 @@ This file is written in English only.
 
 ## Latest release (checked 2026-12-21)
 
-`1.5.5-ko.42` (2026-12-21, home window layout: device cards fill each row, Korean text breaks only at spaces, left
-pane facts first, window minimum 780×540) is GitHub Latest, on `ba8b9cb1` (MR !26). Since ko.9 every published GitHub
-release is a regular release, not a prerelease. Published GitHub releases from ko.9 on are `1.5.0-ko.9` to
-`1.5.0-ko.29` and `1.5.5-ko.38` to `1.5.5-ko.42`; `1.5.5-ko.37` is still a GitHub draft (its tag is on `01f28219`);
-`1.5.5-ko.31` and `1.5.5-ko.33` to `1.5.5-ko.36` are tags only (Linux and Crosswall Support builds,
-`docs/crosswall-support.md`); ko.30 and ko.32 have no tag. Store product 332: dev release 716, stable release 717
-(approval 204, agent:m5m1). GUJO RustDesk on m5m1 is the ko.42 build (`CFBundleVersion` 7342, updated by Cloud Apps
-on 2026-12-21); m5m2 is still ko.41 (7341) until its next idle update. MR !27 (copy buttons stay with their value)
-is merged after ko.42 and ships with the next release. The sections below are dated records.
+`1.5.5-ko.43` (2026-12-21, wording, notification and display fixes: no-password wait message, managed macOS update card
+hidden, device-name tab titles, same-tag source toast skipped, unified `GUJO RustDesk` display name, tray "Stop service"
+omitted in public flavor, fixed verification-method radios disabled and one-time options hidden, "팀 기기" tab, relay region
+moved to tooltip, redundant reachable label dropped, plus MR !27 copy buttons) is GitHub Latest, on `1bf19827` (MR !30).
+Since ko.9 every published GitHub release is a regular release, not a prerelease. Published GitHub releases from ko.9 on
+are `1.5.0-ko.9` to `1.5.0-ko.29` and `1.5.5-ko.38` to `1.5.5-ko.43`; `1.5.5-ko.37` is still a GitHub draft (its tag
+is on `01f28219`); `1.5.5-ko.31` and `1.5.5-ko.33` to `1.5.5-ko.36` are tags only (Linux and Crosswall Support builds,
+`docs/crosswall-support.md`); ko.30 and ko.32 have no tag. Store product 332: dev release 781 (`awaiting_test`), stable
+release 782 (`published`, approved via `agent:m5m1` on `2026-12-21T09:15:49+00:00`). GUJO RustDesk on m5m1 was not
+replaced by hand (TCP 21118 kept running ko.42 build 7342); Cloud Apps handles the update. The sections below are dated
+records.
 
 ## Released
 
