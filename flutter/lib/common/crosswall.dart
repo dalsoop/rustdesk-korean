@@ -11,13 +11,17 @@ bool isCrosswallAppName(String internal, {required bool linux}) =>
 
 /// The product a peer's automated source notice names, or null when it is not one of ours.
 String? sourceNoticeName(String text) {
-  for (final name in const ['GUJO Rustdesk', kCrosswallDisplayName]) {
+  for (final name in const ['GUJO RustDesk', 'GUJO Rustdesk', kCrosswallDisplayName]) {
     if (text.startsWith('[$name · automated AGPL-3.0 source notice] ')) {
       return name;
     }
   }
   return null;
 }
+
+/// Skip the session toast when the peer runs the exact same release tag as this build.
+bool shouldToastPeerSource(String source, {required String ownSource}) =>
+    ownSource.isEmpty || source != ownSource;
 
 /// A local click may admit only a remote-desktop request that is alone: a second request
 /// must never inherit a click meant for the first.

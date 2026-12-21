@@ -1479,7 +1479,7 @@ class Release:
                 if self.n >= 29 and bid == "net.ranode.rustdesk-public":
                     for key in ("CFBundleName", "CFBundleDisplayName"):
                         value = run(["/usr/libexec/PlistBuddy", "-c", "Print :" + key, info]).stdout.strip()
-                        expected = "GUJO RustDesk" if self.n >= 37 and key == "CFBundleName" else name[:-4]
+                        expected = "GUJO RustDesk" if self.n >= 37 and (key == "CFBundleName" or self.n >= 43) else name[:-4]
                         if value != expected:
                             raise Failed("%s: %s does not match %s" % (zname, key, expected))
                     if self.public_stamp:

@@ -3075,7 +3075,7 @@ String get forkDisplayName {
   final internal = bind.mainGetAppNameSync();
   if (isMacOS && bind.mainIsPublicFlavor()) return kPublicAppDisplayName;
   if ((isWindows || isLinux || isAndroid) && internal == 'RustDesk') {
-    return 'GUJO Rustdesk';
+    return 'GUJO RustDesk';
   }
   return internal;
 }

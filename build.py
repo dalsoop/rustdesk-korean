@@ -965,7 +965,7 @@ def brand_macos_public_app(app_path):
     write_gujo_icon_svg(contents / 'Frameworks/App.framework/Resources/flutter_assets/assets')
     info_path = contents / 'Info.plist'
     info = plistlib.loads(info_path.read_bytes())
-    info['CFBundleDisplayName'] = 'GUJO Rustdesk'
+    info['CFBundleDisplayName'] = 'GUJO RustDesk'
     info['LSHasLocalizedDisplayName'] = True
     info_path.write_bytes(plistlib.dumps(info))
     for language in ('ko', 'en'):

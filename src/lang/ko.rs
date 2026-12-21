@@ -859,7 +859,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Could not read:", "확인하지 못한 맥 설정:"),
         ("Caps Lock switching", "Caps Lock 전환"),
         ("🌐 key action", "🌐 키 동작"),
-        ("On-premises", "온프레미스"),
+        ("On-premises", "팀 기기"),
         ("Internet", "인터넷"),
         ("Online", "온라인"),
         ("Offline", "오프라인"),
@@ -897,7 +897,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Show the welcome guide", "시작 안내 다시 보기"),
         ("Outgoing connections only", "접속하는 쪽 전용"),
         ("Tailscale is not installed", "Tailscale이 설치되어 있지 않습니다"),
-        ("public_ts_install_tip", "온프레미스 탭은 Tailscale로 연결된 팀 기기를 보여 줍니다. Tailscale을 설치하고 팀에서 초대받은 계정으로 로그인하세요."),
+        ("public_ts_install_tip", "팀 기기 탭은 Tailscale로 연결된 팀 기기를 보여 줍니다. Tailscale을 설치하고 팀에서 초대받은 계정으로 로그인하세요."),
         ("Download Tailscale", "Tailscale 내려받기"),
         ("public_ts_off_tip", "메뉴 막대의 Tailscale 아이콘에서 연결을 켜세요. 메뉴 막대 아이콘이 없는 설치(Homebrew 등)라면 tailscaled 서비스를 켜고 터미널에서 tailscale up을 실행하세요."),
         ("Open Tailscale", "Tailscale 열기"),
@@ -966,5 +966,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("crosswall_code_left", "남은 시간"),
         ("crosswall_code_used", "코드가 입력되었습니다. 기다리던 요청일 때만 요청 창에서 수락하세요."),
         ("crosswall_code_verified", "상대방이 지원 코드를 입력했습니다."),
+        ("public_no_password_access_tip", "이 기기에는 영구 비밀번호가 없어, 그 기기 앞에서 누가 수락해야만 들어갈 수 있습니다. 그 기기의 'GUJO RustDesk → 영구 비밀번호 설정'에서 비밀번호를 정하세요."),
+        ("Relayed (may be slow)", "중계 (느릴 수 있음)"),
     ].iter().cloned().collect();
 }

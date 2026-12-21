@@ -162,4 +162,29 @@ void main() {
     expect(kept.length, greaterThan(2));
     expect(kept.where(insideWord), isEmpty);
   });
+
+  test('managed public Mac plist detection matches integer GujoProductID', () {
+    expect(
+        infoPlistHasGujoProductId(
+            '<dict>\n\t<key>GujoProductID</key>\n\t<integer>332</integer>\n</dict>'),
+        isTrue);
+    expect(
+        infoPlistHasGujoProductId(
+            '<dict><key>CFBundleIdentifier</key><string>net.ranode.rustdesk-public</string></dict>'),
+        isFalse);
+    expect(
+        infoPlistHasGujoProductId(
+            '<dict><key>GujoProductID</key><string>332</string></dict>'),
+        isFalse);
+  });
+
+  test('reachable state line is omitted only inside the reachable section', () {
+    expect(shouldShowOnPremStateLine(OnPremSection.ready, OnPremRustDesk.reachable),
+        isFalse);
+    expect(shouldShowOnPremStateLine(OnPremSection.favorites, OnPremRustDesk.reachable),
+        isTrue);
+    expect(shouldShowOnPremStateLine(OnPremSection.ready, OnPremRustDesk.directOff),
+        isTrue);
+    expect(shouldShowOnPremStateLine(null, OnPremRustDesk.reachable), isTrue);
+  });
 }

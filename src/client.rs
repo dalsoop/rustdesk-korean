@@ -4544,10 +4544,12 @@ pub fn handle_login_error(
         true
     } else if LOGIN_ERROR_MAP.contains_key(err) {
         if let Some(msgbox_info) = LOGIN_ERROR_MAP.get(err) {
+            // Korean fork: explain missing permanent password in the public flavor.
+            let text = crate::public_flavor::login_error_text(err, msgbox_info.text);
             interface.msgbox(
                 msgbox_info.msgtype,
                 msgbox_info.title,
-                msgbox_info.text,
+                text,
                 msgbox_info.link,
             );
             msgbox_info.try_again

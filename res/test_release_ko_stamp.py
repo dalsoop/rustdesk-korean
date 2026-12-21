@@ -47,6 +47,9 @@ class MacStampTests(unittest.TestCase):
             self.assertEqual(href.split(',')[0], 'data:image/png;base64')
             self.assertEqual(base64.b64decode(href.split(',')[1]), (repo / 'Packaging/AppIcon.png').read_bytes())
             self.assertFalse((assets / 'icon.png').exists())
+            self.assertEqual(
+                plistlib.loads((contents / 'Info.plist').read_bytes())['CFBundleDisplayName'],
+                'GUJO RustDesk')
 
     def test_windows_icons_come_from_the_approved_artwork(self):
         import runpy

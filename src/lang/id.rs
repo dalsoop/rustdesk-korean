@@ -956,5 +956,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("public_incoming_no_tailscale_tip", ""),
         ("fork_source", ""),
         ("fork_notice", ""),
+        ("public_no_password_access_tip", ""),
+        ("Relayed (may be slow)", ""),
     ].iter().cloned().collect();
 }

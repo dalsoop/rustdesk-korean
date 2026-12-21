@@ -1352,13 +1352,16 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
           bool permEnabled = model.verificationMethod != kUseTemporaryPassword;
           String currentValue =
               passwordValues[passwordKeys.indexOf(model.verificationMethod)];
+          final isVerificationMethodFixed =
+              isOptionFixed(kOptionVerificationMethod);
+          final hideOneTimeOptions = bind.mainIsPublicFlavor();
           List<Widget> radios = passwordValues
               .map((value) => _Radio<String>(
                     context,
                     value: value,
                     groupValue: currentValue,
                     label: value,
-                    onChanged: locked
+                    onChanged: locked || isVerificationMethodFixed
                         ? null
                         : ((value) async {
                             callback() async {
@@ -1469,7 +1472,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               onChanged: (key) => model.setApproveMode(key),
             ).marginOnly(left: _kContentHMargin),
             if (usePassword) radios[0],
-            if (usePassword)
+            if (usePassword && !hideOneTimeOptions)
               _SubLabeledWidget(
                   context,
                   'One-time password length',
@@ -1479,7 +1482,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                     ],
                   ),
                   enabled: tmpEnabled && !locked),
-            if (usePassword) numericOneTimePassword,
+            if (usePassword && !hideOneTimeOptions) numericOneTimePassword,
             if (usePassword) radios[1],
             if (usePassword && !isChangePermanentPasswordDisabled())
               _SubButton('Set permanent password', setPasswordDialog,

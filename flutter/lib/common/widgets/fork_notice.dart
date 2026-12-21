@@ -17,6 +17,8 @@ bool offerPeerSource(dynamic text) {
   if (!RegExp(
           r'^https://github\.com/dalsoop/rustdesk-korean/tree/\d{1,4}\.\d{1,4}\.\d{1,4}-ko\.\d{1,2}$')
       .hasMatch(source)) return false;
+  final ownSource = bind.mainGetCommonSync(key: 'fork-source');
+  if (!shouldToastPeerSource(source, ownSource: ownSource)) return true;
   BotToast.showSimpleNotification(
     title: '$name · ${translate('fork_source')} · AGPL-3.0',
     subTitle: source.split('/').last,

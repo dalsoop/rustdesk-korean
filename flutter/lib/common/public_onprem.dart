@@ -222,6 +222,11 @@ class OnPremRustDeskMemos {
 /// Home sections, in display order.
 enum OnPremSection { favorites, ready, directOff, checking, missing, offline }
 
+/// The reachable section header already states the device can connect, so
+/// skip the redundant green line there while keeping it in Favorites, etc.
+bool shouldShowOnPremStateLine(OnPremSection? section, OnPremRustDesk? state) =>
+    !(section == OnPremSection.ready && state == OnPremRustDesk.reachable);
+
 /// [rustDesk] is the device's RustDesk state now, or the remembered one while
 /// it is being checked again; null when nothing is known yet. [noAnswer]: the
 /// checks finished and neither the port nor the probe answered.

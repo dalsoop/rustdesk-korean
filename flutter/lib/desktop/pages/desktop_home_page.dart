@@ -6,6 +6,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/public_layout.dart';
 import 'package:flutter_hbb/common/widgets/animated_rotation_widget.dart';
 import 'package:flutter_hbb/common/widgets/custom_password.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -51,6 +52,26 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   var watchIsCanRecordAudio = false;
   Timer? _updateTimer;
   bool isCardClosed = false;
+  // Korean fork: Cloud Apps manages updates for stamped public Mac bundles.
+  late final bool _hideManagedMacUpdateCard = _isManagedPublicMacBundle();
+
+  bool _isManagedPublicMacBundle() {
+    if (!isMacOS || !bind.mainIsPublicFlavor()) return false;
+    try {
+      final contents = File(Platform.resolvedExecutable).parent.parent;
+      final plistPath = '${contents.path}/Info.plist';
+      final bytes = File(plistPath).readAsBytesSync();
+      final text = utf8.decode(bytes, allowMalformed: true);
+      if (text.trimLeft().startsWith('<?xml')) {
+        return infoPlistHasGujoProductId(text);
+      }
+      final res = Process.runSync(
+          '/usr/bin/plutil', ['-extract', 'GujoProductID', 'raw', '-o', '-', plistPath]);
+      return res.exitCode == 0 && res.stdout.toString().trim().isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
 
   final RxBool _editHover = false.obs;
   final RxBool _block = false.obs;
@@ -470,6 +491,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     if (!bind.isCustomClient() &&
         updateUrl.isNotEmpty &&
         !isCardClosed &&
+        !_hideManagedMacUpdateCard &&
         bind.mainUriPrefixSync().contains('rustdesk')) {
       // Korean fork: only Windows installs in place; the fork's macOS release
       // is not the .dmg the updater installs, so macOS opens the release page.

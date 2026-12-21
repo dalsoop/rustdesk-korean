@@ -29,10 +29,29 @@ pub fn display_name() -> String {
     if is_public() {
         "GUJO RustDesk".to_owned()
     } else if !cfg!(target_os = "macos") && app == "RustDesk" {
-        "GUJO Rustdesk".to_owned()
+        "GUJO RustDesk".to_owned()
     } else {
         app
     }
+}
+
+/// Public flavor explains why an unattended device waits for click approval
+/// when it has no permanent password configured.
+pub fn login_error_text<'a>(err: &str, default_text: &'a str) -> &'a str {
+    login_error_text_for(is_public(), err, default_text)
+}
+
+fn login_error_text_for<'a>(public: bool, err: &str, default_text: &'a str) -> &'a str {
+    if public && err == crate::client::LOGIN_MSG_NO_PASSWORD_ACCESS {
+        "public_no_password_access_tip"
+    } else {
+        default_text
+    }
+}
+
+/// On Macs managed by the LaunchAgent, the tray's "Stop service" only restarts `--server`.
+pub fn should_hide_stop_service(option_hide: bool, public: bool) -> bool {
+    option_hide || public
 }
 
 /// An explicit software notice via the existing session channel, not a modal (which would
@@ -43,7 +62,7 @@ pub fn source_notice() -> base::message_proto::Message {
     let mut misc = Misc::new();
     misc.set_chat_message(ChatMessage {
         text: format!("[{} · automated AGPL-3.0 source notice] {url}",
-            if crate::crosswall::enabled() { crate::crosswall::DISPLAY } else { "GUJO Rustdesk" }),
+            if crate::crosswall::enabled() { crate::crosswall::DISPLAY } else { "GUJO RustDesk" }),
         ..Default::default()
     });
     let mut msg = Message::new();
@@ -992,7 +1011,28 @@ mod tests {
         let msg = source_notice();
         let source = crate::fork_update::source_url(crate::VERSION, crate::fork_update::current_ko_release());
         assert_eq!(msg.misc().chat_message().text,
-                   format!("[GUJO Rustdesk · automated AGPL-3.0 source notice] {source}"));
+                   format!("[GUJO RustDesk · automated AGPL-3.0 source notice] {source}"));
+    }
+
+    #[test]
+    fn public_login_error_explains_missing_permanent_password() {
+        let default = "Please wait for the remote side to accept your session request...";
+        assert_eq!(
+            login_error_text_for(true, crate::client::LOGIN_MSG_NO_PASSWORD_ACCESS, default),
+            "public_no_password_access_tip"
+        );
+        assert_eq!(
+            login_error_text_for(false, crate::client::LOGIN_MSG_NO_PASSWORD_ACCESS, default),
+            default
+        );
+        assert_eq!(login_error_text_for(true, "other", default), default);
+    }
+
+    #[test]
+    fn public_tray_hides_stop_service() {
+        assert!(should_hide_stop_service(false, true));
+        assert!(should_hide_stop_service(true, false));
+        assert!(!should_hide_stop_service(false, false));
     }
 
     #[test]

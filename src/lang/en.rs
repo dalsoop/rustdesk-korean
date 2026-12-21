@@ -303,7 +303,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("public_onprem_choice_tip", "Pick a team Mac or PC connected through Tailscale from a list. Needs the Tailscale app and the account your team invited."),
         ("public_internet_choice_tip", "Connect with the RustDesk ID and password the other person gives you. Needs a RustDesk account sign-in."),
         ("public_incoming_tip", "Devices in the same tailnet connect over Tailscale to this Mac's Tailscale address and get in with this Mac's permanent password or, where this Mac allows it, when someone at this Mac accepts. On company Macs, devices on the office network can also connect by this Mac's ID. Nothing outside these networks can connect, and one-time passwords are not accepted."),
-        ("public_ts_install_tip", "The on-premises tab lists team devices connected through Tailscale. Install Tailscale and sign in with the account your team invited."),
+        ("public_ts_install_tip", "The team devices tab lists team devices connected through Tailscale. Install Tailscale and sign in with the account your team invited."),
         ("public_ts_off_tip", "Turn on the connection from the Tailscale icon in the menu bar. Without a menu bar icon (for example a Homebrew install), start the tailscaled service and run tailscale up in Terminal."),
         ("public_ts_login_tip", "Sign in to the Tailscale app with the account your team invited. If you have no invitation, ask your team's administrator."),
         ("public_ts_approval_tip", "An administrator of this tailnet has to approve this Mac. Check again once it is approved."),
@@ -346,5 +346,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("crosswall_code_left", "Time left"),
         ("crosswall_code_used", "Code entered. Accept the request in its window only if you expect it."),
         ("crosswall_code_verified", "The requester entered your support code."),
+        ("On-premises", "Team devices"),
+        ("public_no_password_access_tip", "This device has no permanent password, so someone at that device must accept your request to let you in. Set a password under 'GUJO RustDesk → Set permanent password' on that device."),
     ].iter().cloned().collect();
 }

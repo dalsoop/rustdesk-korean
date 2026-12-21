@@ -602,7 +602,7 @@ class _PublicHomePageState extends State<PublicHomePage>
     ).marginOnly(top: 14, bottom: 6);
     if (!open) return [header];
 
-    Widget cards(List<OnPremEntry> list) => _cardGrid(context, list);
+    Widget cards(List<OnPremEntry> list) => _cardGrid(context, list, section: section);
     final byKind = <OnPremDeviceKind, List<OnPremEntry>>{};
     for (final e in entries) {
       byKind
@@ -770,7 +770,7 @@ class _PublicHomePageState extends State<PublicHomePage>
     }
   }
 
-  void _onCardTap(OnPremEntry entry, bool inactiveProfile) {
+  Future<void> _onCardTap(OnPremEntry entry, bool inactiveProfile) async {
     if (inactiveProfile) {
       showToast(translate('Switch to this network first'));
       return;
@@ -806,6 +806,10 @@ class _PublicHomePageState extends State<PublicHomePage>
       _saveRecords(recordOnPremConnection(_records, _recordProfile, device,
           DateTime.now().millisecondsSinceEpoch));
     }
+    if (entry.name.isNotEmpty) {
+      await bind.mainSetPeerAlias(id: ip, alias: entry.name);
+    }
+    if (!mounted) return;
     connect(context, ip);
   }
 
@@ -820,7 +824,7 @@ class _PublicHomePageState extends State<PublicHomePage>
 
   /// The cards of one group, stretched so each row fills the pane's width.
   Widget _cardGrid(BuildContext context, List<OnPremEntry> list,
-      {bool inactiveProfile = false}) {
+      {bool inactiveProfile = false, OnPremSection? section}) {
     return LayoutBuilder(builder: (context, constraints) {
       final width = onPremCardWidth(constraints.maxWidth);
       return Wrap(
@@ -828,14 +832,18 @@ class _PublicHomePageState extends State<PublicHomePage>
         runSpacing: kOnPremCardSpacing,
         children: list
             .map((e) => _buildCard(context, e,
-                width: width, inactiveProfile: inactiveProfile))
+                width: width,
+                inactiveProfile: inactiveProfile,
+                section: section))
             .toList(),
       );
     });
   }
 
   Widget _buildCard(BuildContext context, OnPremEntry entry,
-      {required double width, bool inactiveProfile = false}) {
+      {required double width,
+      bool inactiveProfile = false,
+      OnPremSection? section}) {
     final device = entry.device;
     final dimmed = device == null;
     final profile = inactiveProfile
@@ -877,7 +885,7 @@ class _PublicHomePageState extends State<PublicHomePage>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: theme.hintColor)),
                 if (device != null) const SizedBox(height: 4),
-                if (device != null) _buildStates(device),
+                if (device != null) _buildStates(device, section: section),
                 if (rustDeskId.isNotEmpty)
                   _copyLine(theme, translate('ID'), formatID(rustDeskId),
                       rustDeskId),
@@ -940,7 +948,7 @@ class _PublicHomePageState extends State<PublicHomePage>
       if (device.curAddr.isNotEmpty)
         translate('Direct')
       else if (device.relay.isNotEmpty)
-        translate('Relayed via {${device.relay}}'),
+        translate('Relayed (may be slow)'),
     ];
     return parts.join(' · ');
   }
@@ -950,7 +958,10 @@ class _PublicHomePageState extends State<PublicHomePage>
     return [
       if (device.dnsName.isNotEmpty) device.dnsName,
       if (device.ips.isNotEmpty) 'IP: ${device.ips.join(', ')}',
-      if (device.curAddr.isNotEmpty) '${translate('Direct')}: ${device.curAddr}',
+      if (device.curAddr.isNotEmpty)
+        '${translate('Direct')}: ${device.curAddr}'
+      else if (device.online && device.relay.isNotEmpty)
+        translate('Relayed via {${device.relay}}'),
       if (device.tags.isNotEmpty)
         '${translate('Tags')}: ${device.tags.join(', ')}'
       else if (device.owner.isNotEmpty)
@@ -1004,7 +1015,7 @@ class _PublicHomePageState extends State<PublicHomePage>
     );
   }
 
-  Widget _buildStates(TailscaleDevice device) {
+  Widget _buildStates(TailscaleDevice device, {OnPremSection? section}) {
     var state = _rustDeskState(device);
     if (state == _RustDeskState.checking) {
       state = switch (_shownRustDesk(device)) {
@@ -1014,6 +1025,12 @@ class _PublicHomePageState extends State<PublicHomePage>
         null => _RustDeskState.checking,
       };
     }
+    final onPremState = switch (state) {
+      _RustDeskState.reachable => OnPremRustDesk.reachable,
+      _RustDeskState.directOff => OnPremRustDesk.directOff,
+      _RustDeskState.missing => OnPremRustDesk.missing,
+      _ => null,
+    };
     final (String label, Color color) = switch (state) {
       _RustDeskState.reachable => ('Reachable', Colors.green),
       _RustDeskState.directOff => (
@@ -1024,6 +1041,7 @@ class _PublicHomePageState extends State<PublicHomePage>
       _RustDeskState.unreachable => ('Unreachable', Colors.redAccent),
       _RustDeskState.checking => ('Checking', Colors.grey),
     };
+    final showStateLine = shouldShowOnPremStateLine(section, onPremState);
     // The RustDesk state gets its own line: the longer labels do not fit
     // beside the online state in a card this narrow.
     return Column(
@@ -1051,10 +1069,11 @@ class _PublicHomePageState extends State<PublicHomePage>
             ),
           ],
         ),
-        Text(translate(label),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: color)),
+        if (showStateLine)
+          Text(translate(label),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: color)),
       ],
     );
   }

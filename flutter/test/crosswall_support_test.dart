@@ -43,10 +43,20 @@ void main() {
     const tag = 'https://github.com/dalsoop/rustdesk-korean/tree/1.5.5-ko.31';
     expect(sourceNoticeName('[Crosswall Support · automated AGPL-3.0 source notice] $tag'),
         kCrosswallDisplayName);
+    expect(sourceNoticeName('[GUJO RustDesk · automated AGPL-3.0 source notice] $tag'),
+        'GUJO RustDesk');
     expect(sourceNoticeName('[GUJO Rustdesk · automated AGPL-3.0 source notice] $tag'),
         'GUJO Rustdesk');
     expect(sourceNoticeName('[Other · automated AGPL-3.0 source notice] $tag'), isNull);
     expect(sourceNoticeName('Crosswall Support · automated AGPL-3.0 source notice $tag'), isNull);
+  });
+
+  test('source toast is skipped only for the exact same release tag', () {
+    const ko43 = 'https://github.com/dalsoop/rustdesk-korean/tree/1.5.5-ko.43';
+    const ko42 = 'https://github.com/dalsoop/rustdesk-korean/tree/1.5.5-ko.42';
+    expect(shouldToastPeerSource(ko43, ownSource: ko43), isFalse);
+    expect(shouldToastPeerSource(ko42, ownSource: ko43), isTrue);
+    expect(shouldToastPeerSource(ko43, ownSource: ''), isTrue);
   });
 
   testWidgets('a pending request can be declined and accepted', (tester) async {

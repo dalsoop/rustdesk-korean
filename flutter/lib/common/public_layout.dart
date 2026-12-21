@@ -28,3 +28,10 @@ final RegExp _hangulWordInside = RegExp(
 /// another character.
 String keepKoreanWords(String text) =>
     text.replaceAll(_hangulWordInside, '\u2060');
+
+final RegExp _gujoProductIdPattern = RegExp(
+    r'<key>\s*GujoProductID\s*</key>\s*<integer>\s*\d+\s*</integer>');
+
+/// Whether a macOS XML Info.plist carries the Cloud Apps product identifier.
+bool infoPlistHasGujoProductId(String plist) =>
+    _gujoProductIdPattern.hasMatch(plist);
