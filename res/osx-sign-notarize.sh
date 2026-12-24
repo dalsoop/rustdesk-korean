@@ -1,6 +1,6 @@
 #!/bin/bash
 # Korean fork: sign, notarize and zip a macOS build (main app or RustDesk Public) on m5m1.
-# Not a build step: run it on m5m1 after build.py produced the .app on m5m1/m5m2.
+# Not a build step: run it on m5m1 after build.py produced the .app there.
 #
 #   res/osx-sign-notarize.sh <built .app> <bundle name in the zip> <output zip>
 #   e.g. res/osx-sign-notarize.sh flutter/build/macos/Build/Products/Release/RustDeskPublic.app \

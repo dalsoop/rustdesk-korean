@@ -400,10 +400,10 @@ password for <address>". To drop an entry, remove its line from
 
 ## Install on a Mac
 
-On our Macs (the machine-setup repo's Mac list: m5m1, m5m2, m1m1, m1m2, m2a1, m3u1) only GUJO
+On our Macs (the machine-setup repo's Mac list: m5m1, m1m1, m1m2, m2a1, m3u1) only GUJO
 Cloud Apps installs and updates ranode: internal product 332, bundle `net.ranode.rustdesk-public`,
 at `/Applications/GUJO Rustdesk.app`. Never install or replace it there by hand; a Mac without a
-Cloud Apps identity gets one first. m5m1, m5m2 and m3u1 are on Cloud Apps. m1m1, m1m2 and m2a1
+Cloud Apps identity gets one first. m5m1 and m3u1 are on Cloud Apps. m1m1, m1m2 and m2a1
 still carry the machine-setup repo's ko.29 vendor pin and move by that repo's handover (its README,
 "GUJO RustDesk" rows): migrate only an idle Mac, take it off the pin, release its handover hold.
 The bundle path stays the same across Cloud Apps updates, so the server agent (“Server agent”
