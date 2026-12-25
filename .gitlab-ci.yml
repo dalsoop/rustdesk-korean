@@ -1,0 +1,15 @@
+# This repository is published: whatever reaches a protected branch goes to a public host. So the commits of a merge
+# request are searched for secrets before the merge.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+include:
+  - project: '$CI_PROJECT_ROOT_NAMESPACE/infra/ci-templates'
+    ref: main
+    file: templates/secret-detection.yml
+
+# Alone in the template's stage `.pre` the job would not start a pipeline.
+secret-detection:
+  stage: test
