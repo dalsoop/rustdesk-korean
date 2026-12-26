@@ -6,8 +6,8 @@
 #   e.g. res/osx-sign-notarize.sh flutter/build/macos/Build/Products/Release/RustDeskPublic.app \
 #          "GUJO Rustdesk.app" ~/work/rdk/release-ko29-assets/rustdesk-public-1.5.0-ko.29-macos-aarch64.zip
 #
-# Keys come from principal-secrets-mono (sops, decrypted only into a private temp folder under
-# ~/tmp that is removed on exit): secrets/macbook-tools/developer-id-application.enc.yaml
+# Keys come from principal-secrets-mono (sops, decrypted only into a private temp folder
+# that is removed on exit): secrets/macbook-tools/developer-id-application.enc.yaml
 # (private_key_pem, certificate_pem) for rcodesign, and app-store-connect-api-key.enc.yaml
 # (p8, key_id, issuer_id) for notarytool. Values are never printed.
 set -euo pipefail
@@ -20,8 +20,7 @@ entitlements="$here/flutter/macos/Runner/Release.entitlements"
 secrets="${PRINCIPAL_SECRETS_ROOT:-$HOME/.environment-secret-broker/principal-secrets-mono}/secrets/macbook-tools"
 export SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/m5m1-se.txt}"
 
-mkdir -p "$HOME/tmp"
-tmp=$(mktemp -d "$HOME/tmp/osx-sign.XXXXXX")
+tmp=$(mktemp -d -t osx-sign.XXXXXX)
 chmod 700 "$tmp"
 stage="$tmp/stage"
 lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister

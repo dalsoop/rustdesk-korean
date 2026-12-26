@@ -11,7 +11,7 @@
 # The key comes from Bitwarden Secrets Manager project android-signing through bwsx (m5m1's
 # machine-account handle): UPSTREAM_MONO_RELEASE_KEYSTORE_JKS_B64, _STORE_PASSWORD, _KEY_PASSWORD
 # and _KEY_ALIAS reach only this script's own child environment. The keystore is written to a
-# private temp folder under ~/tmp that is removed on exit. Values are never printed.
+# private temp folder that is removed on exit. Values are never printed.
 #
 # The signer certificate must be the one every earlier fork APK was signed with (otherwise the
 # APK does not install as an update): its SHA-256 is checked with apksigner and the script fails
@@ -64,8 +64,7 @@ for t in zipalign apksigner aapt2; do
   [ -x "$bt/$t" ] || { echo "missing $bt/$t (Android build-tools 34.0.0)" >&2; exit 1; }
 done
 
-mkdir -p "$HOME/tmp"
-tmp=$(mktemp -d "$HOME/tmp/android-sign.XXXXXX")
+tmp=$(mktemp -d -t android-sign.XXXXXX)
 chmod 700 "$tmp"
 trap 'rm -rf "$tmp"' EXIT
 # A stopped run (the release driver's timeout, launchd) still removes the keystore.

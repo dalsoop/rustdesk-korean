@@ -24,7 +24,7 @@ This file is written in English only.
 | `AGENT_SECRET_SE_IDENTITY` | android-sign-release | identity file `bwsx` uses | `~/.config/sops/age/$(hostname -s)-se.txt` |
 | `ANDROID_BUILD_TOOLS`, `JAVA_HOME` | android-sign-release | apksigner 34.0.0, JDK 17 | under `~/work/sdk/` |
 
-  Both scripts create their private temp folder under `~/tmp`.
+  Both scripts create their private temp folder in the private temporary folder of macOS (`mktemp -t`).
 
 The release driver `res/release-ko.py` reads upstream-mono's pipelines, jobs and merge requests with `glab api`
 and keeps a clone of upstream-mono (it fetches from and pushes to its `origin`, which the driver sets on every run):
